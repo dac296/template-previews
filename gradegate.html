@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GradeGate — Returns Inspection &amp; Refund Decision Console</title>
+<meta name="description" content="Working front-end console for warehouse returns: RMA inspection checklists, condition grading, policy-driven refund calculation, fraud flags, disposition routing and an audit trail.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23b45309%27/%3E%3Cpath d=%27M9 23V12l7-5 7 5v11M9 23h14M13 23v-6h6v6%27 stroke=%27white%27 stroke-width=%272.4%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<style>:root{--bg:#faf7f2;--surface:#fff;--surface2:#f3ede3;--text:#292019;--muted:#6f6154;--border:#e3d9ca;--accent:#b45309;--accent2:#92400e;--on-accent:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#0369a1;--radius:12px;--shadow:0 2px 10px rgba(80,50,10,.08)}
+[data-theme=dark]{--bg:#171310;--surface:#221c17;--surface2:#2c241d;--text:#f3ece3;--muted:#b8a894;--border:#3d332a;--accent:#f59e0b;--accent2:#fbbf24;--on-accent:#241a05;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#38bdf8;--shadow:0 2px 10px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.sr{position:absolute;left:-9999px}.skip{position:absolute;left:-9999px;background:var(--accent);color:var(--on-accent);padding:8px 14px;z-index:99}.skip:focus{left:8px;top:8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.topbar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 22px;background:var(--surface);border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:20}
+.brand{display:flex;gap:10px;align-items:center}.brand small{display:block;color:var(--muted);font-size:12px}
+.logo{background:var(--accent);color:var(--on-accent);border-radius:9px;padding:7px;display:grid;place-items:center}
+#nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+#nav button{background:none;border:0;padding:9px 13px;border-radius:8px;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+#nav button[aria-current=page]{background:var(--surface2);color:var(--accent2)}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:8px 14px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.small{padding:5px 10px;font-size:13px}.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input,textarea{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+main{max-width:1560px;margin:0 auto;padding:22px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:16px 0 8px}
+.muted{color:var(--muted)}.sub{color:var(--muted);margin:0 0 18px}
+.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi .num{font-size:32px;font-weight:800}.kpi .lbl{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.cols2{grid-template-columns:1fr 1fr}.cols-main{grid-template-columns:380px 1fr;align-items:start}
+@media(max-width:1000px){.cols2,.cols-main{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--surface2)}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.info{color:var(--info)}
+.bar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.queue-item{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;cursor:pointer;font:inherit;color:var(--text)}
+.queue-item[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.queue-item .row{display:flex;justify-content:space-between;gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--border)}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;padding:10px;border:1px solid var(--border);background:var(--surface);border-radius:9px;font:inherit;font-weight:700;cursor:pointer;color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.calc td:last-child,.calc th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.calc .total td{font-weight:800;font-size:17px;border-top:2px solid var(--accent)}
+.flag{border-left:4px solid var(--bad);background:var(--surface2);padding:9px 12px;border-radius:0 8px 8px 0;margin:8px 0;font-size:14px}
+.flag.soft{border-color:var(--warn)}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+#banner{margin:16px auto 0;max-width:1516px;padding:13px 18px;border-radius:10px;background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;display:flex;justify-content:space-between;gap:12px;align-items:center}
+[data-theme=dark] #banner{background:#3a1717;color:#fecaca;border-color:#7f1d1d}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:60;max-width:90vw}
+#toast.show{transform:translateX(-50%)}
+dialog{border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:24px;width:min(560px,92vw);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(20,12,4,.5)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .full{grid-column:1/-1}
+.err{color:var(--bad);font-size:13px;font-weight:600;min-height:18px}
+.skel{border-radius:10px;background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:sh 1.1s infinite;height:110px;margin-bottom:14px}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}#toast{transition:none}}
+.foot{max-width:1560px;margin:0 auto;padding:0 22px 30px;color:var(--muted);font-size:13px}
+.audit li{margin-bottom:8px;font-size:14px}
+@media(max-width:640px){main{padding:14px}.form-grid{grid-template-columns:1fr}.topbar{padding:10px 14px}}
+@media print{.topbar,.toolbar,.btn,#toast{display:none!important}body{background:#fff}}
+#banner[hidden]{display:none}
+.grid>*{min-width:0}.card{min-width:0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 23V12l7-5 7 5v11M9 23h14M13 23v-6h6v6"/></svg></span>
+  <div><strong>GradeGate</strong><small>Returns inspection &amp; refund decisions</small></div></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="top-actions">
+    <label class="sr" for="roleSelect">Acting role</label>
+    <select id="roleSelect" aria-label="Acting role">
+      <option value="inspector">Inspector</option>
+      <option value="manager">Manager</option>
+      <option value="viewer">Viewer (read only)</option>
+    </select>
+    <button class="btn ghost" id="themeBtn" aria-pressed="false">Dark mode</button>
+    <button class="btn primary" id="newRmaBtn">+ New RMA</button>
+  </div>
+</header>
+<div id="banner" role="alert" hidden></div>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">GradeGate runs fully in the browser. Sample customers are fictional. Refund decisions are recorded locally — connect the documented API adapter to issue real refunds through your payment provider.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><form method="dialog" id="modalForm" novalidate>
+  <h2 id="modalTitle"></h2><div id="modalBody"></div>
+  <div class="modal-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="modalOk" value="ok">Save</button></div>
+</form></dialog>
+<noscript><p style="padding:20px">GradeGate needs JavaScript: inspection, grading and refund calculation all run in your browser.</p></noscript>
+<script>/* GradeGate sample data — all people, orders and SKUs are fictional. */
+window.GG_SEED = {
+  policy: {
+    windowDays: 30,          // returns accepted within N days of delivery
+    returnShipping: 6.95,    // deducted unless the reason is our fault
+    approvalLimit: 150,      // refunds above this need the Manager role
+    restockByGrade: { A: 0, B: 10, C: 25, D: 50 },  // % of item price
+    freeReasons: ["Damaged in transit", "Wrong item sent", "Faulty / stopped working"],
+    hygieneCategories: ["Beauty & personal care", "Underwear & swim"]
+  },
+  checklists: {
+    "Apparel": ["Tags still attached", "No wear marks, odour or stains", "Original packaging present", "All pieces of the set included"],
+    "Footwear": ["Soles show no outdoor wear", "Both shoes of the pair present", "Original box undamaged", "Laces and insoles included"],
+    "Electronics": ["Powers on and passes function test", "Serial number matches the order", "Charger and accessories included", "Factory reset completed / accounts removed", "No cracks, dents or liquid damage"],
+    "Home & kitchen": ["No chips, scratches or heat damage", "All parts and fixings included", "Original packaging present", "Clean and odour-free"],
+    "Beauty & personal care": ["Hygiene seal intact", "Unopened and unused", "Expiry date still valid"],
+    "Underwear & swim": ["Hygiene seal intact", "Tags still attached", "Unworn"],
+    "Sports & outdoors": ["No trail / outdoor wear", "All straps, poles or parts included", "Clean and dry", "Original packaging present"]
+  },
+  returns: [
+    {id:"RMA-1042",order:"ORD-88231",customer:"Maya Lindqvist",email:"maya.l@example.com",item:"Trail Runner GTX — UK 9",sku:"FTW-TRG-09",category:"Footwear",price:129.00,qty:1,reason:"Wrong size / fit",deliveredDaysAgo:12,receivedDaysAgo:1,status:"awaiting",channel:"Web store",expectedWeight:1.10,actualWeight:1.08,serialMatch:null,checks:{},grade:null,decision:null,notes:"Customer ordered two sizes; keeping the UK 8.5."},
+    {id:"RMA-1041",order:"ORD-88197",customer:"Daniel Okafor",email:"d.okafor@example.com",item:"Noise-Cancel Headphones X4",sku:"ELC-HPX4-BLK",category:"Electronics",price:249.00,qty:1,reason:"Faulty / stopped working",deliveredDaysAgo:41,receivedDaysAgo:2,status:"awaiting",channel:"Web store",expectedWeight:0.85,actualWeight:0.84,serialMatch:true,checks:{},grade:null,decision:null,notes:"Left cup cuts out after 10 minutes, per customer."},
+    {id:"RMA-1040",order:"ORD-88155",customer:"Sofia Marchetti",email:"sofia.m@example.com",item:"Linen Blazer — Sand, M",sku:"APP-LBZ-SND-M",category:"Apparel",price:98.50,qty:1,reason:"Changed mind",deliveredDaysAgo:9,receivedDaysAgo:2,status:"awaiting",channel:"Marketplace",expectedWeight:0.60,actualWeight:0.59,serialMatch:null,checks:{},grade:null,decision:null,notes:""},
+    {id:"RMA-1039",order:"ORD-88102",customer:"James Whitfield",email:"j.whitfield@example.com",item:"Cast-Iron Skillet 26cm",sku:"HOM-CIS-26",category:"Home & kitchen",price:64.00,qty:1,reason:"Damaged in transit",deliveredDaysAgo:5,receivedDaysAgo:3,status:"awaiting",channel:"Web store",expectedWeight:2.90,actualWeight:2.88,serialMatch:null,checks:{},grade:null,decision:null,notes:"Photo shows chipped enamel on the rim."},
+    {id:"RMA-1038",order:"ORD-88064",customer:"Priya Nair",email:"priya.nair@example.com",item:"Vitamin C Serum 30ml",sku:"BEA-VCS-30",category:"Beauty & personal care",price:42.00,qty:2,reason:"Changed mind",deliveredDaysAgo:18,receivedDaysAgo:3,status:"awaiting",channel:"Web store",expectedWeight:0.30,actualWeight:0.29,serialMatch:null,checks:{},grade:null,decision:null,notes:"Two bottles; customer says both unopened."},
+    {id:"RMA-1037",order:"ORD-88021",customer:"Tomás Herrera",email:"t.herrera@example.com",item:"4-Person Tent — Alpine",sku:"SPT-TNT-ALP4",category:"Sports & outdoors",price:389.00,qty:1,reason:"Wrong size / fit",deliveredDaysAgo:26,receivedDaysAgo:4,status:"awaiting",channel:"Retail partner",expectedWeight:6.40,actualWeight:5.71,serialMatch:null,checks:{},grade:null,decision:null,notes:"Weight is 0.69 kg under expected — check poles/pegs."},
+    {id:"RMA-1036",order:"ORD-87988",customer:"Grace Liu",email:"grace.liu@example.com",item:"Mechanical Keyboard K87",sku:"ELC-K87-WHT",category:"Electronics",price:119.00,qty:1,reason:"Not as described",deliveredDaysAgo:14,receivedDaysAgo:5,status:"awaiting",channel:"Marketplace",expectedWeight:1.05,actualWeight:1.04,serialMatch:false,checks:{},grade:null,decision:null,notes:"Serial on unit differs from dispatch scan — verify."},
+    {id:"RMA-1035",order:"ORD-87940",customer:"Omar Haddad",email:"omar.h@example.com",item:"Merino Crew Sweater — Navy, L",sku:"APP-MCS-NVY-L",category:"Apparel",price:86.00,qty:1,reason:"Wrong size / fit",deliveredDaysAgo:21,receivedDaysAgo:6,status:"awaiting",channel:"Web store",expectedWeight:0.45,actualWeight:0.46,serialMatch:null,checks:{},grade:null,decision:null,notes:""},
+    {id:"RMA-1034",order:"ORD-87891",customer:"Elena Petrova",email:"elena.p@example.com",item:"Espresso Maker Duo",sku:"HOM-ESM-DUO",category:"Home & kitchen",price:219.00,qty:1,reason:"Faulty / stopped working",deliveredDaysAgo:63,receivedDaysAgo:7,status:"awaiting",channel:"Web store",expectedWeight:4.20,actualWeight:4.18,serialMatch:null,checks:{},grade:null,decision:null,notes:"Outside 30-day window; possible warranty route instead."},
+    {id:"RMA-1033",order:"ORD-87850",customer:"Noah Bergström",email:"noah.b@example.com",item:"Swim Shorts — Coral, M",sku:"APP-SWS-COR-M",category:"Underwear & swim",price:38.00,qty:1,reason:"Changed mind",deliveredDaysAgo:8,receivedDaysAgo:8,status:"awaiting",channel:"Web store",expectedWeight:0.18,actualWeight:0.17,serialMatch:null,checks:{},grade:null,decision:null,notes:""},
+    {id:"RMA-1032",order:"ORD-87796",customer:"Aisha Khan",email:"aisha.k@example.com",item:"Running Shoes Aero — UK 7",sku:"FTW-AERO-07",category:"Footwear",price:112.00,qty:1,reason:"Wrong size / fit",deliveredDaysAgo:11,receivedDaysAgo:9,status:"decided",channel:"Web store",expectedWeight:0.95,actualWeight:0.94,serialMatch:null,checks:{"Soles show no outdoor wear":true,"Both shoes of the pair present":true,"Original box undamaged":true,"Laces and insoles included":true},grade:"A",decision:{type:"Full refund",amount:105.05,disposition:"Restock as new",by:"inspector",daysAgo:8,paid:false},notes:""},
+    {id:"RMA-1031",order:"ORD-87751",customer:"Lucas Meyer",email:"l.meyer@example.com",item:"Bluetooth Speaker Mini",sku:"ELC-SPK-MINI",category:"Electronics",price:59.99,qty:1,reason:"Changed mind",deliveredDaysAgo:16,receivedDaysAgo:10,status:"decided",channel:"Marketplace",expectedWeight:0.55,actualWeight:0.53,serialMatch:true,checks:{"Powers on and passes function test":true,"Serial number matches the order":true,"Charger and accessories included":false,"Factory reset completed / accounts removed":true,"No cracks, dents or liquid damage":true},grade:"B",decision:{type:"Partial refund",amount:47.04,disposition:"Open-box resale",by:"inspector",daysAgo:9,paid:true},notes:"USB-C cable missing."},
+    {id:"RMA-1030",order:"ORD-87703",customer:"Hannah Doyle",email:"h.doyle@example.com",item:"Ceramic Dinner Set (12 pc)",sku:"HOM-CDS-12",category:"Home & kitchen",price:74.50,qty:1,reason:"Damaged in transit",deliveredDaysAgo:6,receivedDaysAgo:11,status:"decided",channel:"Web store",expectedWeight:5.10,actualWeight:5.08,serialMatch:null,checks:{"No chips, scratches or heat damage":false,"All parts and fixings included":true,"Original packaging present":true,"Clean and odour-free":true},grade:"D",decision:{type:"Full refund",amount:74.50,disposition:"Destroy / recycle",by:"manager",daysAgo:10,paid:true},notes:"Three plates cracked; carrier claim filed."},
+    {id:"RMA-1029",order:"ORD-87660",customer:"Mateo Rossi",email:"m.rossi@example.com",item:"Insulated Jacket — Black, L",sku:"APP-IJK-BLK-L",category:"Apparel",price:145.00,qty:1,reason:"Changed mind",deliveredDaysAgo:34,receivedDaysAgo:12,status:"decided",channel:"Web store",expectedWeight:0.80,actualWeight:0.79,serialMatch:null,checks:{"Tags still attached":false,"No wear marks, odour or stains":false,"Original packaging present":false,"All pieces of the set included":true},grade:"C",decision:{type:"Denied",amount:0,disposition:"Return to customer",by:"manager",daysAgo:11,paid:false},notes:"Worn, tags removed, outside window."}
+  ],
+  audit: [
+    {daysAgo:8,text:"RMA-1032 decided: Full refund $105.05 → Restock as new (Inspector)"},
+    {daysAgo:9,text:"RMA-1031 decided: Partial refund $47.04 → Open-box resale (Inspector)"},
+    {daysAgo:10,text:"RMA-1030 decided: Full refund $74.50 → Destroy / recycle (Manager)"},
+    {daysAgo:11,text:"RMA-1029 decided: Denied $0.00 → Return to customer (Manager)"}
+  ]
+};
+</script><script>"use strict";
+/* GradeGate — returns inspection & refund decision console.
+   Workflow: RMA queue → category checklist → condition grade →
+   policy engine (window, hygiene, restocking, shipping, fraud flags)
+   → refund calculation → decision + disposition → ledger + audit. */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KEY="gradegate-v1";
+let S, view="overview", selId=null, role="inspector", loading=false;
+const filters={q:"",status:"awaiting",sort:"age"};
+const money=n=>"$"+Number(n).toFixed(2);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function seed(){return JSON.parse(JSON.stringify(window.GG_SEED));}
+function load(){try{const raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):seed();if(!S.returns)throw 0;}catch{S=seed();}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{toast("Storage full — export the ledger before continuing.");}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3400);}
+function audit(text){S.audit.unshift({daysAgo:0,text});}
+const canEdit=()=>role!=="viewer";
+
+/* ---------- policy engine ---------- */
+function flags(r){
+  const p=S.policy,out=[];
+  if(r.deliveredDaysAgo>p.windowDays)out.push({level:"hard",text:`Outside the ${p.windowDays}-day return window (delivered ${r.deliveredDaysAgo} days ago). Refund needs a manager override or a warranty route.`});
+  if(r.serialMatch===false)out.push({level:"hard",text:"Serial number does not match the dispatched unit. Possible swapped-item return — do not refund until verified."});
+  const dw=r.expectedWeight-r.actualWeight;
+  if(dw>0.25)out.push({level:"hard",text:`Parcel is ${dw.toFixed(2)} kg lighter than expected (${r.actualWeight} kg vs ${r.expectedWeight} kg). Check for missing parts or an empty-box return.`});
+  else if(dw>0.08)out.push({level:"soft",text:`Weight is ${dw.toFixed(2)} kg under expected — confirm all accessories are present.`});
+  if(p.hygieneCategories.includes(r.category)){
+    const seal=Object.keys(r.checks).find(k=>/seal/i.test(k));
+    if(seal&&r.checks[seal]===false)out.push({level:"hard",text:"Hygiene seal broken on a hygiene category — policy says this item cannot be resold or refunded as a change-of-mind return."});
+  }
+  const failed=Object.entries(r.checks).filter(([,v])=>v===false).map(([k])=>k);
+  if(failed.length>=2)out.push({level:"soft",text:`${failed.length} checklist failures (${failed.join("; ")}). Consider grade C or lower.`});
+  return out;
+}
+function suggestedGrade(r){
+  const items=S.checklists[r.category]||[];
+  const done=items.filter(i=>i in r.checks);
+  if(!done.length)return null;
+  const failed=done.filter(i=>!r.checks[i]).length;
+  if(failed===0)return"A"; if(failed===1)return"B"; if(failed===2)return"C"; return"D";
+}
+function dispositionFor(grade,decisionType){
+  if(decisionType==="Denied")return"Return to customer";
+  if(decisionType==="Exchange")return grade==="A"?"Restock as new":"Open-box resale";
+  return {A:"Restock as new",B:"Open-box resale",C:"Refurbish / outlet",D:"Destroy / recycle"}[grade]||"Quarantine — awaiting grade";
+}
+function calcRefund(r,grade,decisionType){
+  const p=S.policy, gross=r.price*r.qty;
+  if(decisionType==="Denied")return{lines:[["Item total ("+r.qty+" × "+money(r.price)+")",gross],["Refund denied",-gross]],total:0};
+  if(decisionType==="Exchange")return{lines:[["Item total ("+r.qty+" × "+money(r.price)+")",gross],["Exchange — no money moves",-gross]],total:0};
+  const restockPct=p.restockByGrade[grade]??0;
+  const restock=+(gross*restockPct/100).toFixed(2);
+  const freeShip=p.freeReasons.includes(r.reason);
+  const ship=freeShip?0:p.returnShipping;
+  const lines=[["Item total ("+r.qty+" × "+money(r.price)+")",gross]];
+  if(restock)lines.push([`Restocking fee — grade ${grade} (${restockPct}%)`,-restock]);
+  lines.push([freeShip?`Return shipping — waived (${r.reason.toLowerCase()})`:"Return shipping label",-ship]);
+  const total=Math.max(0,+(gross-restock-ship).toFixed(2));
+  return{lines,total,restock,ship,freeShip};
+}
+function decisionBlockers(r,grade,type,amount){
+  const out=[],p=S.policy,hard=flags(r).filter(f=>f.level==="hard");
+  if(!grade)out.push("Assign a condition grade (A–D) before deciding.");
+  const items=S.checklists[r.category]||[];
+  const unchecked=items.filter(i=>!(i in r.checks));
+  if(unchecked.length)out.push(`Complete the inspection checklist (${unchecked.length} item${unchecked.length>1?"s":""} unchecked).`);
+  if(type!=="Denied"&&hard.length&&role!=="manager")out.push("Hard policy flags are present — a Manager must make or override this decision.");
+  if(amount>p.approvalLimit&&role!=="manager")out.push(`Refund of ${money(amount)} exceeds the ${money(p.approvalLimit)} inspector approval limit — switch to the Manager role.`);
+  if(!canEdit())out.push("Viewer role is read-only.");
+  return out;
+}
+
+/* ---------- shared UI ---------- */
+const VIEWS=[["overview","Overview"],["queue","Inspection queue"],["ledger","Refund ledger"],["policy","Policy & settings"],["audit","Audit log"]];
+function renderNav(){
+  $("#nav").innerHTML=VIEWS.map(([v,l])=>`<button data-view="${v}" ${view===v?'aria-current="page"':""}>${l}${v==="queue"?` (${S.returns.filter(r=>r.status==="awaiting").length})`:""}</button>`).join("");
+  $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.view));
+}
+function go(v){view=v;loading=true;render();
+  setTimeout(()=>{loading=false;render();},260);} // brief skeleton = loading state
+function skeleton(){return `<div aria-busy="true" aria-label="Loading"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:220px"></div></div>`;}
+function statusPill(r){
+  if(r.status==="awaiting")return `<span class="pill warn">Awaiting inspection · ${r.receivedDaysAgo}d</span>`;
+  const d=r.decision;return `<span class="pill ${d.type==="Denied"?"bad":"ok"}">${esc(d.type)} · ${money(d.amount)}</span>`;
+}
+function download(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+const csvCell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return `"${s.replace(/"/g,'""')}"`;};
+function exportLedger(fmt){
+  const rows=S.returns.filter(r=>r.decision);
+  if(fmt==="json")download("gradegate-refunds.json",JSON.stringify(rows,null,2),"application/json");
+  else{const head=["RMA","Order","Customer","Item","Grade","Decision","Amount","Disposition","Decided by","Paid"];
+    download("gradegate-refunds.csv",[head.join(","),...rows.map(r=>[r.id,r.order,r.customer,r.item,r.grade,r.decision.type,r.decision.amount.toFixed(2),r.decision.disposition,r.decision.by,r.decision.paid?"yes":"no"].map(csvCell).join(","))].join("\n"),"text/csv");}
+  toast(`Exported ${rows.length} decided returns as ${fmt.toUpperCase()}.`);
+}
+
+/* ---------- views ---------- */
+function vOverview(){
+  const awaiting=S.returns.filter(r=>r.status==="awaiting");
+  const decided=S.returns.filter(r=>r.decision);
+  const refunded=decided.reduce((a,r)=>a+r.decision.amount,0);
+  const unpaid=decided.filter(r=>!r.decision.paid&&r.decision.amount>0);
+  const atRisk=awaiting.reduce((a,r)=>a+r.price*r.qty,0);
+  const sla=awaiting.filter(r=>r.receivedDaysAgo>=5);
+  const reasons={};S.returns.forEach(r=>reasons[r.reason]=(reasons[r.reason]||0)+1);
+  const dispo={};decided.forEach(r=>dispo[r.decision.disposition]=(dispo[r.decision.disposition]||0)+1);
+  const maxR=Math.max(1,...Object.values(reasons));
+  return `<h1>Returns overview</h1><p class="sub">Inspect what came back, grade it honestly, and let policy — not gut feel — set the refund.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="lbl">Awaiting inspection</div><div class="num">${awaiting.length}</div><div class="muted">${money(atRisk)} of merchandise value in the queue</div></div>
+    <div class="card kpi"><div class="lbl">Over 5-day SLA</div><div class="num">${sla.length}</div><div class="muted">${sla.length?"Oldest: "+sla.map(r=>r.id).join(", "):"Queue is inside SLA"}</div></div>
+    <div class="card kpi"><div class="lbl">Refunds decided</div><div class="num">${money(refunded)}</div><div class="muted">across ${decided.length} decisions</div></div>
+    <div class="card kpi"><div class="lbl">Approved, not yet paid</div><div class="num">${money(unpaid.reduce((a,r)=>a+r.decision.amount,0))}</div><div class="muted">${unpaid.length} refund${unpaid.length===1?"":"s"} waiting in the ledger</div></div>
+  </div>
+  <div class="grid cols2" style="margin-top:16px">
+    <section class="card" aria-label="Return reasons"><h2>Why items come back</h2>
+      ${Object.entries(reasons).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><strong>${v}</strong></div><div class="bar"><i style="width:${v/maxR*100}%"></i></div></div>`).join("")}
+      <p class="muted">Fit and sizing dominate apparel/footwear returns industry-wide; a spike in “faulty” is a quality signal, not a warehouse problem.</p></section>
+    <section class="card" aria-label="Dispositions"><h2>Where decided items went</h2>
+      ${Object.keys(dispo).length?`<table><thead><tr><th>Disposition</th><th>Items</th></tr></thead><tbody>${Object.entries(dispo).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No decisions yet.</div>`}
+      <h3>Next up</h3>${awaiting.slice().sort((a,b)=>b.receivedDaysAgo-a.receivedDaysAgo).slice(0,3).map(r=>`<p><button class="btn small" data-inspect="${r.id}">Inspect ${r.id}</button> ${esc(r.item)} — waiting ${r.receivedDaysAgo} day${r.receivedDaysAgo===1?"":"s"}</p>`).join("")||"<p class='muted'>Queue clear.</p>"}
+    </section>
+  </div>`;
+}
+function queueList(){
+  let rows=S.returns.filter(r=>filters.status==="all"||r.status===filters.status);
+  if(filters.q){const q=filters.q.toLowerCase();rows=rows.filter(r=>(r.id+" "+r.order+" "+r.customer+" "+r.item+" "+r.sku).toLowerCase().includes(q));}
+  rows.sort((a,b)=>filters.sort==="value"?b.price*b.qty-a.price*a.qty:b.receivedDaysAgo-a.receivedDaysAgo);
+  if(!rows.length)return `<div class="card empty"><h2>Nothing matches</h2><p>No returns fit the current search and filter.</p><button class="btn" id="clearFilters">Clear search &amp; filters</button></div>`;
+  return rows.map(r=>{const hard=flags(r).filter(f=>f.level==="hard").length;
+    return `<button class="queue-item" data-inspect="${r.id}" aria-current="${selId===r.id}">
+    <span class="row"><strong>${r.id}</strong>${statusPill(r)}</span>
+    <span class="row"><span>${esc(r.item)}</span><strong>${money(r.price*r.qty)}</strong></span>
+    <span class="row muted"><span>${esc(r.customer)} · ${esc(r.reason)}</span><span>${hard?`<span class="pill bad">${hard} hard flag${hard>1?"s":""}</span>`:""}</span></span>
+    </button>`;}).join("");
+}
+function inspector(r){
+  if(!r)return `<section class="card empty"><h2>Select a return to inspect</h2><p>Pick an RMA from the queue. The checklist, grade and refund calculation appear here.</p></section>`;
+  const items=S.checklists[r.category]||[];
+  const sug=suggestedGrade(r), grade=r.grade||sug;
+  const type=r._type||(!grade||grade==="A"?"Full refund":"Partial refund");
+  const calc=calcRefund(r,grade||"A",type);
+  const blockers=r.status==="decided"?[]:decisionBlockers(r,grade,type,calc.total);
+  const fl=flags(r);
+  return `<section class="card" aria-label="Inspector for ${r.id}">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><h2 style="margin:0">${r.id} — ${esc(r.item)}</h2>
+    <p class="muted" style="margin:4px 0">Order ${r.order} · ${esc(r.customer)} (${esc(r.email)}) · ${esc(r.channel)} · SKU ${esc(r.sku)}<br>
+    Delivered ${r.deliveredDaysAgo} days ago · received ${r.receivedDaysAgo} days ago · reason: <strong>${esc(r.reason)}</strong></p></div>
+    <div>${statusPill(r)}</div></div>
+  ${r.notes?`<p class="flag soft">${esc(r.notes)}</p>`:""}
+  ${fl.map(f=>`<p class="flag ${f.level==="soft"?"soft":""}"><strong>${f.level==="hard"?"Policy flag:":"Check:"}</strong> ${esc(f.text)}</p>`).join("")}
+  <h3>1 · Inspection checklist — ${esc(r.category)}</h3>
+  ${items.map(i=>`<div class="check"><input type="checkbox" id="chk-${esc(i)}" data-check="${esc(i)}" ${r.checks[i]?"checked":""} ${r.status==="decided"||!canEdit()?"disabled":""}>
+    <label for="chk-${esc(i)}">${esc(i)}${i in r.checks?(r.checks[i]?' <span class="pill ok">pass</span>':' <span class="pill bad">fail</span>'):""}</label>
+    ${r.status!=="decided"&&canEdit()?`<button class="btn small ghost" data-fail="${esc(i)}" aria-label="Mark failed: ${esc(i)}">Mark fail</button>`:""}</div>`).join("")}
+  <h3>2 · Condition grade ${sug?`<span class="muted">(checklist suggests ${sug})</span>`:""}</h3>
+  <div class="seg" role="group" aria-label="Condition grade">
+    ${["A","B","C","D"].map(g=>`<button data-grade="${g}" aria-pressed="${grade===g}" ${r.status==="decided"||!canEdit()?"disabled":""}>${g} · ${{A:"as new",B:"light use",C:"visible wear",D:"unsellable"}[g]}<br><small>restock ${S.policy.restockByGrade[g]}%</small></button>`).join("")}
+  </div>
+  <h3>3 · Decision</h3>
+  <div class="seg" role="group" aria-label="Decision type">
+    ${["Full refund","Partial refund","Exchange","Denied"].map(t=>`<button data-type="${t}" aria-pressed="${type===t}" ${r.status==="decided"||!canEdit()?"disabled":""}>${t}</button>`).join("")}
+  </div>
+  <div class="tablewrap"><table class="calc" aria-label="Refund calculation"><tbody>
+    ${calc.lines.map(([l,v])=>`<tr><td>${esc(l)}</td><td>${v<0?"−":""}${money(Math.abs(v))}</td></tr>`).join("")}
+    <tr class="total"><td>Refund to customer</td><td>${money(calc.total)}</td></tr>
+    <tr><td>Disposition</td><td>${esc(dispositionFor(grade,type))}</td></tr>
+  </tbody></table></div>
+  ${r.status==="decided"
+    ?`<p class="pill ok">Decided by ${esc(r.decision.by)} — ${esc(r.decision.type)} ${money(r.decision.amount)} → ${esc(r.decision.disposition)}${r.decision.paid?" · paid":" · awaiting payment"}</p>
+      ${canEdit()?`<p><button class="btn" id="reopenBtn">Reopen for re-inspection</button></p>`:""}`
+    :`${blockers.length?`<div class="flag" role="alert"><strong>Cannot decide yet:</strong><ul style="margin:6px 0">${blockers.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`:`<p class="pill ok">Policy checks pass — ready to decide.</p>`}
+      <p><button class="btn primary" id="decideBtn" ${blockers.length?"disabled":""}>Record decision — ${esc(type)} ${money(calc.total)}</button></p>`}
+  </section>`;
+}
+function vQueue(){
+  const sel=S.returns.find(r=>r.id===selId);
+  return `<h1>Inspection queue</h1><p class="sub">Oldest first by default — the 5-day SLA is what customers feel as “where is my refund?”.</p>
+  <div class="toolbar">
+    <div class="field"><label for="q">Search RMA, order, customer, SKU</label><input id="q" type="search" value="${esc(filters.q)}" placeholder="e.g. RMA-1041 or headphones"></div>
+    <div class="field"><label for="fStatus">Status</label><select id="fStatus">
+      <option value="awaiting" ${filters.status==="awaiting"?"selected":""}>Awaiting inspection</option>
+      <option value="decided" ${filters.status==="decided"?"selected":""}>Decided</option>
+      <option value="all" ${filters.status==="all"?"selected":""}>All returns</option></select></div>
+    <div class="field"><label for="fSort">Sort</label><select id="fSort">
+      <option value="age" ${filters.sort==="age"?"selected":""}>Longest waiting</option>
+      <option value="value" ${filters.sort==="value"?"selected":""}>Highest value</option></select></div>
+    <button class="btn" id="bulkBtn" ${canEdit()?"":"disabled"}>Bulk-approve inspected grade-A returns</button>
+  </div>
+  <div class="grid cols-main"><div id="queueList">${queueList()}</div><div id="inspector">${inspector(sel)}</div></div>`;
+}
+function vLedger(){
+  const rows=S.returns.filter(r=>r.decision);
+  return `<h1>Refund ledger</h1><p class="sub">Every decision, its disposition, and whether the money has actually gone out.</p>
+  <div class="toolbar"><button class="btn" data-export="csv">Export CSV</button><button class="btn" data-export="json">Export JSON</button>
+  <button class="btn" onclick="window.print()">Print</button></div>
+  <section class="card"><div class="tablewrap"><table>
+  <thead><tr><th>RMA</th><th>Customer / item</th><th>Grade</th><th>Decision</th><th>Amount</th><th>Disposition</th><th>By</th><th>Payment</th></tr></thead>
+  <tbody>${rows.length?rows.map(r=>`<tr><td><button class="btn small ghost" data-inspect="${r.id}">${r.id}</button></td>
+    <td>${esc(r.customer)}<br><span class="muted">${esc(r.item)}</span></td><td>${r.grade||"—"}</td><td>${esc(r.decision.type)}</td>
+    <td>${money(r.decision.amount)}</td><td>${esc(r.decision.disposition)}</td><td>${esc(r.decision.by)}</td>
+    <td>${r.decision.amount===0?'<span class="muted">no payment</span>':r.decision.paid?'<span class="pill ok">paid</span>':`<button class="btn small" data-pay="${r.id}" ${canEdit()?"":"disabled"}>Mark paid</button>`}</td></tr>`).join("")
+    :`<tr><td colspan="8"><div class="empty">No decisions recorded yet. Inspect a return to create the first ledger entry.</div></td></tr>`}
+  </tbody></table></div></section>`;
+}
+function vPolicy(){
+  const p=S.policy;
+  return `<h1>Policy &amp; settings</h1><p class="sub">These numbers drive every calculation in the queue. Change them and open refunds re-price immediately.</p>
+  <section class="card"><form id="policyForm" novalidate><div class="form-grid">
+    <div class="field"><label for="pWindow">Return window (days from delivery)</label><input id="pWindow" type="number" min="0" max="365" value="${p.windowDays}" ${canEdit()?"":"disabled"}></div>
+    <div class="field"><label for="pShip">Return shipping deducted ($)</label><input id="pShip" type="number" min="0" step="0.01" value="${p.returnShipping}" ${canEdit()?"":"disabled"}></div>
+    <div class="field"><label for="pLimit">Inspector approval limit ($)</label><input id="pLimit" type="number" min="0" step="1" value="${p.approvalLimit}" ${canEdit()?"":"disabled"}></div>
+    ${["A","B","C","D"].map(g=>`<div class="field"><label for="pRestock${g}">Restocking fee — grade ${g} (%)</label><input id="pRestock${g}" type="number" min="0" max="100" value="${p.restockByGrade[g]}" ${canEdit()?"":"disabled"}></div>`).join("")}
+  </div><p class="err" id="policyErr" role="alert"></p>
+  <button class="btn primary" type="submit" ${canEdit()?"":"disabled"}>Save policy</button></form>
+  <h3>Shipping is waived for</h3><p>${p.freeReasons.map(r=>`<span class="pill info">${esc(r)}</span>`).join(" ")}</p>
+  <h3>Hygiene categories (seal must be intact)</h3><p>${p.hygieneCategories.map(r=>`<span class="pill warn">${esc(r)}</span>`).join(" ")}</p></section>
+  <section class="card" style="margin-top:16px"><h2>Data &amp; connection</h2>
+  <p class="muted">State persists in localStorage on this device. Use the sync test to preview the error state your team sees when the orders API is unreachable.</p>
+  <p><button class="btn" id="syncBtn">Test orders-API sync</button>
+  <button class="btn" id="resetBtn" ${canEdit()?"":"disabled"}>Reset to sample data</button></p></section>`;
+}
+function vAudit(){
+  return `<h1>Audit log</h1><p class="sub">Who decided what, and what changed. Newest first.</p>
+  <section class="card">${S.audit.length?`<ul class="audit">${S.audit.map(a=>`<li><span class="muted">${a.daysAgo===0?"Today":a.daysAgo+"d ago"}</span> — ${esc(a.text)}</li>`).join("")}</ul>`:`<div class="empty">No audit entries yet.</div>`}</section>`;
+}
+
+/* ---------- actions ---------- */
+function decide(r){
+  const grade=r.grade||suggestedGrade(r), type=r._type||(!grade||grade==="A"?"Full refund":"Partial refund");
+  const calc=calcRefund(r,grade,type);
+  r.grade=grade;r.status="decided";
+  r.decision={type,amount:calc.total,disposition:dispositionFor(grade,type),by:role,daysAgo:0,paid:false};
+  audit(`${r.id} decided: ${type} ${money(calc.total)} → ${r.decision.disposition} (${role})`);
+  save();render();toast(`Decision recorded: ${r.id} — ${type} ${money(calc.total)}.`);
+}
+function bulkApprove(){
+  let n=0;
+  S.returns.filter(r=>r.status==="awaiting").forEach(r=>{
+    const items=S.checklists[r.category]||[];
+    // bulk path only where an inspector already completed the checklist
+    // with every item passing, no hard flags, inside the approval limit.
+    if(flags(r).some(f=>f.level==="hard"))return;
+    if(r.price*r.qty>S.policy.approvalLimit&&role!=="manager")return;
+    if(!items.every(i=>r.checks[i]===true))return;
+    r._type="Full refund";decideSilent(r);n++;
+  });
+  save();render();
+  toast(n?`Approved ${n} fully-inspected grade-A return${n>1?"s":""}. Review them in the ledger.`:"None qualified: bulk approval needs a completed all-pass checklist, no hard flags, and value inside your approval limit.");
+}
+function decideSilent(r){
+  const calc=calcRefund(r,"A","Full refund");
+  r.grade="A";r.status="decided";
+  r.decision={type:"Full refund",amount:calc.total,disposition:"Restock as new",by:role+" (bulk)",daysAgo:0,paid:false};
+  audit(`${r.id} auto-approved: Full refund ${money(calc.total)} → Restock as new (${role})`);
+}
+function openNewRma(){
+  if(!canEdit()){toast("Viewer role is read-only.");return;}
+  const cats=Object.keys(S.checklists);
+  $("#modalTitle").textContent="Log a received return";
+  $("#modalBody").innerHTML=`<div class="form-grid">
+    <div class="field"><label for="nCustomer">Customer name *</label><input id="nCustomer" required></div>
+    <div class="field"><label for="nOrder">Order number *</label><input id="nOrder" placeholder="ORD-00000" required></div>
+    <div class="field full"><label for="nItem">Item *</label><input id="nItem" required></div>
+    <div class="field"><label for="nCategory">Category</label><select id="nCategory">${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div>
+    <div class="field"><label for="nReason">Reason</label><select id="nReason">${["Wrong size / fit","Changed mind","Damaged in transit","Wrong item sent","Faulty / stopped working","Not as described"].map(r=>`<option>${r}</option>`).join("")}</select></div>
+    <div class="field"><label for="nPrice">Item price ($) *</label><input id="nPrice" type="number" min="0.01" step="0.01" required></div>
+    <div class="field"><label for="nDelivered">Days since delivery *</label><input id="nDelivered" type="number" min="0" value="7" required></div>
+  </div><p class="err" id="nErr" role="alert"></p>`;
+  $("#modalOk").textContent="Add to queue";
+  const dlg=$("#modal");dlg.showModal();
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const customer=$("#nCustomer").value.trim(),order=$("#nOrder").value.trim(),item=$("#nItem").value.trim();
+    const price=parseFloat($("#nPrice").value),delivered=parseInt($("#nDelivered").value,10);
+    const err=$("#nErr");
+    if(!customer||!order||!item){err.textContent="Customer, order and item are required.";e.preventDefault();return;}
+    if(!(price>0)){err.textContent="Enter an item price above $0.";e.preventDefault();return;}
+    if(!(delivered>=0)){err.textContent="Days since delivery must be 0 or more.";e.preventDefault();return;}
+    const num=1043+S.returns.filter(r=>r.id>="RMA-1043").length;
+    const r={id:"RMA-"+num,order,customer,email:"",item,sku:"MANUAL",category:$("#nCategory").value,price,qty:1,
+      reason:$("#nReason").value,deliveredDaysAgo:delivered,receivedDaysAgo:0,status:"awaiting",channel:"Manual entry",
+      expectedWeight:0,actualWeight:0,serialMatch:null,checks:{},grade:null,decision:null,notes:""};
+    S.returns.unshift(r);selId=r.id;audit(`${r.id} logged manually (${item}, ${money(price)})`);
+    save();view="queue";render();toast(`${r.id} added to the inspection queue.`);
+  };
+}
+function bind(){
+  $$("[data-inspect]").forEach(b=>b.onclick=()=>{selId=b.dataset.inspect;if(view!=="queue"){view="queue";}render();});
+  const q=$("#q");if(q)q.oninput=()=>{filters.q=q.value;$("#queueList").innerHTML=queueList();bindQueueOnly();};
+  const fs=$("#fStatus");if(fs)fs.onchange=()=>{filters.status=fs.value;render();};
+  const fo=$("#fSort");if(fo)fo.onchange=()=>{filters.sort=fo.value;render();};
+  const cf=$("#clearFilters");if(cf)cf.onclick=()=>{filters.q="";filters.status="all";render();};
+  const bulk=$("#bulkBtn");if(bulk)bulk.onclick=bulkApprove;
+  $$("[data-export]").forEach(b=>b.onclick=()=>exportLedger(b.dataset.export));
+  $$("[data-pay]").forEach(b=>b.onclick=()=>{const r=S.returns.find(x=>x.id===b.dataset.pay);r.decision.paid=true;audit(`${r.id} refund ${money(r.decision.amount)} marked paid`);save();render();toast(`${r.id} refund marked as paid.`);});
+  bindInspector();
+  const pf=$("#policyForm");if(pf)pf.onsubmit=e=>{e.preventDefault();
+    const vals={windowDays:+$("#pWindow").value,returnShipping:+$("#pShip").value,approvalLimit:+$("#pLimit").value};
+    const restock={};["A","B","C","D"].forEach(g=>restock[g]=+$("#pRestock"+g).value);
+    if(!(vals.windowDays>=0&&vals.windowDays<=365)||!(vals.returnShipping>=0)||!(vals.approvalLimit>=0)||Object.values(restock).some(v=>!(v>=0&&v<=100))){
+      $("#policyErr").textContent="Check the values: window 0–365 days, fees and limit at or above $0, restocking 0–100%.";return;}
+    Object.assign(S.policy,vals);S.policy.restockByGrade=restock;audit("Returns policy updated");save();render();toast("Policy saved — open refunds now use the new numbers.");};
+  const sb=$("#syncBtn");if(sb)sb.onclick=()=>{
+    sb.disabled=true;sb.textContent="Syncing…";
+    setTimeout(()=>{sb.disabled=false;sb.textContent="Test orders-API sync";
+      const bn=$("#banner");bn.hidden=false;
+      bn.innerHTML=`<span><strong>Orders API unreachable.</strong> Showing locally stored returns; decisions still save on this device and will sync when the connection returns.</span><button class="btn small" id="bannerRetry">Retry</button>`;
+      $("#bannerRetry").onclick=()=>{bn.hidden=true;toast("Sync recovered — local decisions are up to date.");};
+    },700);};
+  const rb=$("#resetBtn");if(rb)rb.onclick=()=>{S=seed();selId=null;save();render();toast("Sample data restored.");};
+}
+function bindQueueOnly(){$$("#queueList [data-inspect]").forEach(b=>b.onclick=()=>{selId=b.dataset.inspect;render();});
+  const cf=$("#clearFilters");if(cf)cf.onclick=()=>{filters.q="";filters.status="all";render();};}
+function bindInspector(){
+  const r=S.returns.find(x=>x.id===selId);if(!r)return;
+  $$("[data-check]").forEach(c=>c.onchange=()=>{r.checks[c.dataset.check]=c.checked;save();render();});
+  $$("[data-fail]").forEach(b=>b.onclick=()=>{r.checks[b.dataset.fail]=false;save();render();});
+  $$("[data-grade]").forEach(b=>b.onclick=()=>{r.grade=b.dataset.grade;save();render();});
+  $$("[data-type]").forEach(b=>b.onclick=()=>{r._type=b.dataset.type;render();});
+  const d=$("#decideBtn");if(d)d.onclick=()=>decide(r);
+  const ro=$("#reopenBtn");if(ro)ro.onclick=()=>{r.status="awaiting";audit(`${r.id} reopened for re-inspection`);r.decision=null;save();render();toast(`${r.id} reopened.`);};
+}
+function render(){
+  renderNav();
+  $("#main").innerHTML=loading?skeleton():
+    view==="overview"?vOverview():view==="queue"?vQueue():view==="ledger"?vLedger():view==="policy"?vPolicy():vAudit();
+  if(!loading)bind();
+}
+/* init */
+load();
+if(!selId){const first=S.returns.find(r=>r.status==="awaiting");selId=first?first.id:null;}
+$("#roleSelect").onchange=e=>{role=e.target.value;render();toast(role==="viewer"?"Viewer role: read-only.":role==="manager"?"Manager role: can override flags and approve large refunds.":"Inspector role: approval limit "+money(S.policy.approvalLimit)+".");};
+$("#themeBtn").onclick=()=>{const dark=document.documentElement.dataset.theme!=="dark";
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  $("#themeBtn").textContent=dark?"Light mode":"Dark mode";$("#themeBtn").setAttribute("aria-pressed",dark);};
+$("#newRmaBtn").onclick=openNewRma;
+render();
+</script>
+</body></html>

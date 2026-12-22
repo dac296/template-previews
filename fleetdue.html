@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FleetDue — Rental Asset Maintenance Due &amp; Downtime Console</title>
+<meta name="description" content="Working front-end console for equipment rental fleets: meter + calendar service-due forecasting, work orders, mechanic capacity, downtime cost and revenue-at-risk.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M8 22h16M10 22v-6h7l3 4h4v2M13 10h6M16 7v3%27 stroke=%27white%27 stroke-width=%272.4%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>:root{--bg:#f2f7f6;--surface:#fff;--surface2:#e2efec;--text:#122b28;--muted:#4f6b66;--border:#cfe0dc;--accent:#0f766e;--accent2:#115e59;--on-accent:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#0369a1;--radius:12px;--shadow:0 2px 10px rgba(10,70,60,.09)}
+[data-theme=dark]{--bg:#0d1715;--surface:#16241f;--surface2:#1e322b;--text:#e6f2ee;--muted:#9db8b0;--border:#2b453d;--accent:#2dd4bf;--accent2:#5eead4;--on-accent:#06231e;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#38bdf8;--shadow:0 2px 10px rgba(0,0,0,.45)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.skip{position:absolute;left:-9999px;background:var(--accent);color:var(--on-accent);padding:8px 14px;z-index:99}.skip:focus{left:8px;top:8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.shell{display:flex;min-height:100vh}
+.rail{width:258px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center}.brand small{display:block;color:var(--muted);font-size:12px}
+.logo{background:var(--accent);color:var(--on-accent);border-radius:10px;padding:7px;display:grid;place-items:center}
+#nav{display:flex;flex-direction:column;gap:4px}
+#nav button{text-align:left;background:none;border:0;padding:10px 12px;border-radius:9px;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+#nav button[aria-current=page]{background:var(--surface2);color:var(--accent2)}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.content{flex:1;min-width:0}
+main{max-width:1440px;margin:0 auto;padding:26px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:16px 0 8px}
+.muted{color:var(--muted)}.sub{color:var(--muted);margin:0 0 18px}
+.btn{font:inherit;font-weight:600;border-radius:9px;padding:8px 14px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent}.btn.small{padding:5px 10px;font-size:13px}.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input,textarea{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);width:100%}
+.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}.cols2{grid-template-columns:1.5fr 1fr}
+@media(max-width:1050px){.cols2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi .num{font-size:32px;font-weight:800}.kpi .lbl{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}.pill.info{color:var(--info)}
+.bar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;min-width:70px}.bar>i{display:block;height:100%;background:var(--accent)}
+.bar.risk>i{background:var(--bad)}.bar.mid>i{background:var(--warn)}.bar.good>i{background:var(--ok)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.toolbar .field{min-width:170px}
+.timeline{position:relative}
+.tl-row{display:grid;grid-template-columns:230px 1fr 150px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.tl-track{position:relative;height:22px;background:var(--surface2);border-radius:6px}
+.tl-bar{position:absolute;top:4px;height:14px;border-radius:5px;background:var(--accent);min-width:8px}
+.tl-bar.overdue{background:var(--bad)}.tl-bar.soon{background:var(--warn)}
+.tl-today{position:absolute;top:0;bottom:0;width:2px;background:var(--text);opacity:.55}
+@media(max-width:760px){.tl-row{grid-template-columns:1fr}.tl-track{order:3}}
+.empty{text-align:center;padding:40px 18px;color:var(--muted)}
+#banner{margin:18px 26px 0;padding:13px 18px;border-radius:11px;background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;display:flex;justify-content:space-between;gap:12px;align-items:center}
+[data-theme=dark] #banner{background:#3a1717;color:#fecaca;border-color:#7f1d1d}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:11px;font-weight:600;transition:transform .25s;z-index:60;max-width:90vw}
+#toast.show{transform:translateX(-50%)}
+dialog{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);padding:24px;width:min(620px,94vw);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(6,35,30,.55)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .full{grid-column:1/-1}
+.err{color:var(--bad);font-size:13px;font-weight:600;min-height:18px}
+.skel{border-radius:12px;background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:sh 1.1s infinite;height:110px;margin-bottom:14px}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}#toast{transition:none}}
+.foot{max-width:1440px;margin:0 auto;padding:0 26px 30px;color:var(--muted);font-size:13px}
+.check{display:flex;gap:10px;align-items:center;padding:6px 0}.check input{width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:820px){.shell{flex-direction:column}.rail{width:100%;height:auto;position:static}#nav{flex-direction:row;flex-wrap:wrap}.rail-foot{flex-direction:row;align-items:end;flex-wrap:wrap}main{padding:16px}.form-grid{grid-template-columns:1fr}}
+@media print{.rail,.toolbar,.btn,#toast{display:none!important}body{background:#fff}}
+#banner[hidden]{display:none}
+.grid>*{min-width:0}.card{min-width:0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="shell">
+<aside class="rail" aria-label="Primary">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h16M10 22v-6h7l3 4h4v2M13 10h6M16 7v3"/></svg></span>
+  <div><strong>FleetDue</strong><small>Maintenance due &amp; downtime</small></div></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="rail-foot">
+    <div class="field"><label for="roleSelect">Acting role</label>
+    <select id="roleSelect"><option value="dispatcher">Dispatcher</option><option value="mechanic">Mechanic</option><option value="viewer">Viewer (read only)</option></select></div>
+    <button class="btn ghost" id="themeBtn" aria-pressed="false">Dark mode</button>
+    <button class="btn primary" id="newAssetBtn">+ Add asset</button>
+  </div>
+</aside>
+<div class="content">
+<div id="banner" role="alert" hidden></div>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">FleetDue runs fully in the browser. Sample fleet, sites and customers are fictional. Ground overdue safety-critical assets — the console flags them, your yard policy decides.</footer>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><form method="dialog" id="modalForm" novalidate>
+  <h2 id="modalTitle"></h2><div id="modalBody"></div>
+  <div class="modal-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="modalOk" value="ok">Save</button></div>
+</form></dialog>
+<noscript><p style="padding:20px">FleetDue needs JavaScript: due forecasting, work orders and downtime costing all run in your browser.</p></noscript>
+<script>/* FleetDue sample data — fleet, sites, customers and mechanics are fictional.
+   Due logic: service is due at whichever comes first — meter hours
+   (lastServiceMeter + intervalHours) or calendar
+   (lastServiceDaysAgo vs intervalMonths × 30). */
+window.FD_SEED = {
+  settings: { dueSoonDays: 14, mechanics: [
+    { name: "Dana", capacityHrs: 32 }, { name: "Felix", capacityHrs: 32 }, { name: "Rosa", capacityHrs: 24 }
+  ]},
+  intervals: { /* by asset type: meter hours / calendar months */
+    "Excavator":   { hours: 250, months: 6 },
+    "Telehandler": { hours: 250, months: 6 },
+    "Generator":   { hours: 200, months: 6 },
+    "Scissor lift":{ hours: 150, months: 6 },
+    "Compressor":  { hours: 200, months: 6 },
+    "Dumper":      { hours: 250, months: 6 }
+  },
+  serviceTasks: {
+    "Excavator":   ["Engine oil & filter","Hydraulic oil sample","Track tension & wear","Grease all pins","Coolant & belts","Safety decals & ROPS check"],
+    "Telehandler": ["Engine oil & filter","Boom chain inspection","Hydraulic hoses","Tyre condition & pressures","Load chart in cab","Lights & beacon"],
+    "Generator":   ["Engine oil & filter","Fuel filter & water separator","Load-bank test 30 min","Coolant level & hoses","Battery & charger","Output voltage check"],
+    "Scissor lift":["Hydraulic oil & leaks","Platform controls & e-stop","Pothole protection","Tyres & steering","Annual-inspection sticker","Battery water / charge"],
+    "Compressor":  ["Compressor oil & separator","Air filter","Belt tension","Aftercooler clean","Safety valve test","Tyres & tow hitch"],
+    "Dumper":      ["Engine oil & filter","Brake test (loaded)","Skip pivots & hydraulics","Tyres & wheel nuts","Lights & reversing alarm","Seat belt & ROPS"]
+  },
+  assets: [
+    {id:"EX-114",name:"Mini excavator 3.5t",type:"Excavator",site:"North yard",status:"on-rent",customer:"Hartley Civils",meter:4245,usagePerDay:6.5,lastServiceMeter:3980,lastServiceDaysAgo:52,dailyRate:185,nextBookingInDays:9,safetyCritical:true},
+    {id:"EX-121",name:"Excavator 8t",type:"Excavator",site:"North yard",status:"available",customer:"",meter:6102,usagePerDay:7,lastServiceMeter:5950,lastServiceDaysAgo:31,dailyRate:290,nextBookingInDays:4,safetyCritical:true},
+    {id:"TH-207",name:"Telehandler 14m",type:"Telehandler",site:"Depot B",status:"on-rent",customer:"Meridian Build",meter:3355,usagePerDay:5,lastServiceMeter:3180,lastServiceDaysAgo:44,dailyRate:240,nextBookingInDays:12,safetyCritical:true},
+    {id:"GN-330",name:"Generator 60kVA",type:"Generator",site:"Depot B",status:"available",customer:"",meter:1890,usagePerDay:9,lastServiceMeter:1715,lastServiceDaysAgo:26,dailyRate:145,nextBookingInDays:2,safetyCritical:false},
+    {id:"GN-342",name:"Generator 100kVA",type:"Generator",site:"Events yard",status:"on-rent",customer:"FestivalCo",meter:2744,usagePerDay:11,lastServiceMeter:2560,lastServiceDaysAgo:19,dailyRate:210,nextBookingInDays:6,safetyCritical:false},
+    {id:"SL-418",name:"Scissor lift 10m",type:"Scissor lift",site:"North yard",status:"available",customer:"",meter:982,usagePerDay:3.5,lastServiceMeter:860,lastServiceDaysAgo:96,dailyRate:95,nextBookingInDays:3,safetyCritical:true},
+    {id:"SL-425",name:"Scissor lift 12m",type:"Scissor lift",site:"Depot B",status:"maintenance",customer:"",meter:1204,usagePerDay:3.5,lastServiceMeter:1060,lastServiceDaysAgo:70,dailyRate:110,nextBookingInDays:5,safetyCritical:true},
+    {id:"CP-509",name:"Compressor 185cfm",type:"Compressor",site:"North yard",status:"on-rent",customer:"Hartley Civils",meter:2210,usagePerDay:6,lastServiceMeter:2055,lastServiceDaysAgo:38,dailyRate:85,nextBookingInDays:8,safetyCritical:false},
+    {id:"DP-612",name:"Site dumper 6t",type:"Dumper",site:"Depot B",status:"available",customer:"",meter:3540,usagePerDay:6,lastServiceMeter:3400,lastServiceDaysAgo:29,dailyRate:160,nextBookingInDays:7,safetyCritical:true},
+    {id:"DP-618",name:"Site dumper 3t",type:"Dumper",site:"North yard",status:"on-rent",customer:"Meridian Build",meter:2875,usagePerDay:5.5,lastServiceMeter:2700,lastServiceDaysAgo:41,dailyRate:125,nextBookingInDays:10,safetyCritical:true},
+    {id:"EX-130",name:"Mini excavator 1.7t",type:"Excavator",site:"Events yard",status:"available",customer:"",meter:1540,usagePerDay:5,lastServiceMeter:1420,lastServiceDaysAgo:24,dailyRate:135,nextBookingInDays:1,safetyCritical:true},
+    {id:"TH-215",name:"Telehandler 17m",type:"Telehandler",site:"North yard",status:"available",customer:"",meter:4020,usagePerDay:5,lastServiceMeter:3850,lastServiceDaysAgo:196,dailyRate:265,nextBookingInDays:14,safetyCritical:true}
+  ],
+  workOrders: [
+    {id:"WO-88",assetId:"SL-425",title:"250h service + platform controls",mechanic:"Dana",estHrs:5,status:"in-progress",createdDaysAgo:2,parts:[["Hydraulic filter",true],["Control box seal",true],["Tyre 16x6",false]],cost:0,notes:"E-stop intermittent — replace seal, retest."},
+    {id:"WO-87",assetId:"GN-330",title:"200h service before weekend hire",mechanic:"Felix",estHrs:3.5,status:"scheduled",createdDaysAgo:1,parts:[["Oil filter",true],["Fuel filter",true]],cost:0,notes:""},
+    {id:"WO-86",assetId:"DP-612",title:"Brake adjustment + service",mechanic:"Rosa",estHrs:4,status:"scheduled",createdDaysAgo:3,parts:[["Brake pads",false]],cost:0,notes:"Waiting on pads."},
+    {id:"WO-85",assetId:"EX-121",title:"250h service",mechanic:"Dana",estHrs:6,status:"done",createdDaysAgo:9,parts:[["Oil & filters",true]],cost:412,notes:"Completed; oil sample sent to lab."}
+  ],
+  downtime: [
+    {id:"DT-1",assetId:"SL-425",daysAgo:2,days:2.5,cause:"Unplanned repair",note:"Platform e-stop fault found on pre-hire check."},
+    {id:"DT-2",assetId:"GN-342",daysAgo:11,days:1,cause:"Waiting for parts",note:"Fuel filter housing cracked; courier delay."},
+    {id:"DT-3",assetId:"EX-114",daysAgo:17,days:3,cause:"Unplanned repair",note:"Hydraulic hose burst on site; swap machine sent."},
+    {id:"DT-4",assetId:"DP-618",daysAgo:23,days:1.5,cause:"Overdue service grounded",note:"Held in yard until service completed."},
+    {id:"DT-5",assetId:"TH-207",daysAgo:28,days:2,cause:"Waiting for mechanic",note:"Service queue full during peak week."}
+  ],
+  audit: [
+    {daysAgo:1,text:"WO-87 scheduled: GN-330 200h service (Felix, 3.5h)"},
+    {daysAgo:2,text:"SL-425 moved to maintenance — WO-88 in progress (Dana)"},
+    {daysAgo:9,text:"WO-85 completed: EX-121 serviced, $412, meter reset"}
+  ]
+};
+</script><script>"use strict";
+/* FleetDue — rental asset maintenance-due & downtime console.
+   Workflow: meter+calendar due forecast → work order with parts
+   checklist & mechanic capacity → service completion resets the
+   interval → downtime costed at the daily rental rate. */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KEY="fleetdue-v1";
+let S, view="overview", role="dispatcher", loading=false;
+const filters={q:"",status:"all",type:"all"};
+const money=n=>"$"+Number(n).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:0});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function seed(){return JSON.parse(JSON.stringify(window.FD_SEED));}
+function load(){try{const raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):seed();if(!S.assets)throw 0;}catch{S=seed();}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{toast("Storage full — export before continuing.");}}
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3400);}
+function audit(text){S.audit.unshift({daysAgo:0,text});}
+const canEdit=()=>role!=="viewer";
+const asset=id=>S.assets.find(a=>a.id===id);
+
+/* ---------- due engine: whichever trigger fires first ---------- */
+function due(a){
+  const iv=S.intervals[a.type]||{hours:250,months:6};
+  const meterDueAt=a.lastServiceMeter+iv.hours;
+  const hoursLeft=meterDueAt-a.meter;
+  const daysByMeter=a.usagePerDay>0?hoursLeft/a.usagePerDay:999;
+  const daysByCalendar=iv.months*30-a.lastServiceDaysAgo;
+  const days=Math.min(daysByMeter,daysByCalendar);
+  const trigger=daysByMeter<=daysByCalendar?"meter":"calendar";
+  const state=days<0?"overdue":days<=S.settings.dueSoonDays?"due-soon":"ok";
+  return{meterDueAt,hoursLeft:Math.round(hoursLeft),days:Math.round(days),trigger,state,iv};
+}
+const duePill=a=>{const d=due(a);
+  return d.state==="overdue"?`<span class="pill bad">Overdue ${Math.abs(d.days)}d (${d.trigger})</span>`
+    :d.state==="due-soon"?`<span class="pill warn">Due in ${d.days}d (${d.trigger})</span>`
+    :`<span class="pill ok">Due in ${d.days}d</span>`;};
+const statusPill=a=>`<span class="pill ${a.status==="available"?"ok":a.status==="on-rent"?"info":"warn"}">${esc(a.status.replace("-"," "))}</span>`;
+const openWO=assetId=>S.workOrders.find(w=>w.assetId===assetId&&w.status!=="done");
+function mechanicLoad(name){
+  return S.workOrders.filter(w=>w.mechanic===name&&w.status!=="done").reduce((a,w)=>a+w.estHrs,0);
+}
+function downtimeCost(dt){const a=asset(dt.assetId);return a?dt.days*a.dailyRate:0;}
+
+/* ---------- shared ---------- */
+const VIEWS=[["overview","Fleet overview"],["due","Due board"],["assets","Assets"],["workorders","Work orders"],["downtime","Downtime"],["settings","Settings"]];
+function renderNav(){
+  const overdue=S.assets.filter(a=>due(a).state==="overdue").length;
+  const open=S.workOrders.filter(w=>w.status!=="done").length;
+  $("#nav").innerHTML=VIEWS.map(([v,l])=>`<button data-view="${v}" ${view===v?'aria-current="page"':""}>${l}${v==="due"&&overdue?` · ${overdue} overdue`:""}${v==="workorders"&&open?` · ${open} open`:""}</button>`).join("");
+  $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.view));
+}
+function go(v){view=v;loading=true;render();setTimeout(()=>{loading=false;render();},260);}
+function skeleton(){return `<div aria-busy="true" aria-label="Loading"><div class="skel"></div><div class="skel"></div><div class="skel" style="height:220px"></div></div>`;}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+const csvCell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return `"${s.replace(/"/g,'""')}"`;};
+function exportAssets(fmt){
+  const rows=S.assets.map(a=>{const d=due(a);return{...a,dueInDays:d.days,dueTrigger:d.trigger,dueState:d.state};});
+  if(fmt==="json")download("fleetdue-assets.json",JSON.stringify(rows,null,2),"application/json");
+  else{const head=["Asset","Name","Type","Site","Status","Meter h","Due in days","Trigger","Daily rate"];
+    download("fleetdue-assets.csv",[head.join(","),...rows.map(a=>[a.id,a.name,a.type,a.site,a.status,a.meter,a.dueInDays,a.dueTrigger,a.dailyRate].map(csvCell).join(","))].join("\n"),"text/csv");}
+  toast(`Exported ${rows.length} assets as ${fmt.toUpperCase()}.`);
+}
+
+/* ---------- views ---------- */
+function vOverview(){
+  const overdue=S.assets.filter(a=>due(a).state==="overdue");
+  const soon=S.assets.filter(a=>due(a).state==="due-soon");
+  const onRent=S.assets.filter(a=>a.status==="on-rent");
+  const util=Math.round(onRent.length/Math.max(1,S.assets.length)*100);
+  const dtCost=S.downtime.reduce((a,d)=>a+downtimeCost(d),0);
+  const dtDays=S.downtime.reduce((a,d)=>a+d.days,0);
+  const revenueAtRisk=overdue.concat(soon).reduce((a,x)=>a+x.dailyRate*3,0); // 3-day grounding exposure
+  const causes={};S.downtime.forEach(d=>causes[d.cause]=(causes[d.cause]||0)+downtimeCost(d));
+  const maxC=Math.max(1,...Object.values(causes));
+  const clash=S.assets.filter(a=>{const d=due(a);return d.days>=0&&d.days<a.nextBookingInDays&&!openWO(a.id);});
+  return `<h1>Fleet overview</h1><p class="sub">${S.assets.length} assets · service due by meter hours or calendar, whichever fires first. A grounded machine earns nothing and still costs yard space.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="lbl">Overdue for service</div><div class="num">${overdue.length}</div><div class="muted">${overdue.map(a=>a.id).join(", ")||"None — fleet compliant"}</div></div>
+    <div class="card kpi"><div class="lbl">Due within ${S.settings.dueSoonDays} days</div><div class="num">${soon.length}</div><div class="muted">${clash.length} clash with their next booking</div></div>
+    <div class="card kpi"><div class="lbl">Utilisation (on rent)</div><div class="num">${util}%</div><div class="muted">${onRent.length} of ${S.assets.length} assets earning today</div></div>
+    <div class="card kpi"><div class="lbl">Downtime cost, last 30d</div><div class="num">${money(dtCost)}</div><div class="muted">${dtDays} machine-days at daily rental rates</div></div>
+  </div>
+  ${overdue.some(a=>a.safetyCritical)?`<p class="card" role="alert" style="border-color:var(--bad);margin-top:16px"><strong>Safety-critical overdue:</strong> ${overdue.filter(a=>a.safetyCritical).map(a=>`${a.id} (${esc(a.name)})`).join(", ")}. Ground these until serviced — do not dispatch on a promise.</p>`:""}
+  <div class="grid cols2" style="margin-top:16px">
+    <section class="card" aria-label="Act now"><h2>Act now — soonest due first</h2>
+      <div class="tablewrap"><table><thead><tr><th>Asset</th><th>Due</th><th>Next booking</th><th></th></tr></thead><tbody>
+      ${S.assets.slice().sort((a,b)=>due(a).days-due(b).days).slice(0,6).map(a=>{const d=due(a);const wo=openWO(a.id);
+        return `<tr><td><strong>${a.id}</strong> ${esc(a.name)}<br><span class="muted">${esc(a.site)} · ${a.meter.toLocaleString()}h · ${statusPill(a)}</span></td>
+        <td>${duePill(a)}<br><span class="muted">${d.hoursLeft}h of meter left</span></td>
+        <td>in ${a.nextBookingInDays}d${d.days<a.nextBookingInDays?' <span class="pill bad">clash</span>':""}</td>
+        <td>${wo?`<span class="pill info">${wo.id} ${esc(wo.status)}</span>`:`<button class="btn small primary" data-wo="${a.id}" ${canEdit()?"":"disabled"}>Create work order</button>`}</td></tr>`;}).join("")}
+      </tbody></table></div>
+      <p class="muted">Revenue at risk if overdue/due-soon machines ground for 3 days: <strong>${money(revenueAtRisk)}</strong>.</p></section>
+    <section class="card" aria-label="Downtime causes"><h2>What downtime costs, by cause</h2>
+      ${Object.entries(causes).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><strong>${money(v)}</strong></div><div class="bar risk"><i style="width:${v/maxC*100}%"></i></div></div>`).join("")}
+      <h3>Mechanic load this week</h3>
+      ${S.settings.mechanics.map(m=>{const load=mechanicLoad(m.name);
+        return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(m.name)}</span><strong>${load}h / ${m.capacityHrs}h</strong></div>
+        <div class="bar ${load>m.capacityHrs?"risk":load>m.capacityHrs*0.8?"mid":"good"}"><i style="width:${Math.min(100,load/m.capacityHrs*100)}%"></i></div></div>`;}).join("")}
+    </section>
+  </div>`;
+}
+function vDue(){
+  const horizon=60, sorted=S.assets.slice().sort((a,b)=>due(a).days-due(b).days);
+  return `<h1>Due board — next ${horizon} days</h1><p class="sub">Bar end = forecast service date from current usage. Anything ending before its next booking needs a work order now, not on the morning of dispatch.</p>
+  <section class="card timeline" aria-label="Service due timeline">
+    <div class="tl-row" aria-hidden="true"><span class="muted">Asset</span><span class="muted" style="display:flex;justify-content:space-between"><span>today</span><span>+30d</span><span>+60d</span></span><span class="muted">Forecast</span></div>
+    ${sorted.map(a=>{const d=due(a);const pct=Math.max(0,Math.min(100,(d.days+horizon*0.25)/(horizon*1.25)*100));
+      const todayPct=(horizon*0.25)/(horizon*1.25)*100;
+      return `<div class="tl-row"><span><strong>${a.id}</strong> ${esc(a.name)}<br><span class="muted">${a.meter.toLocaleString()}h · due at ${d.meterDueAt.toLocaleString()}h or ${d.iv.months} months</span></span>
+      <span class="tl-track"><span class="tl-today" style="left:${todayPct}%"></span><span class="tl-bar ${d.state==="overdue"?"overdue":d.state==="due-soon"?"soon":""}" style="left:0;width:${pct}%"></span></span>
+      <span>${duePill(a)}<br><span class="muted">booking in ${a.nextBookingInDays}d</span></span></div>`;}).join("")}
+  </section>
+  <p class="muted">Forecast assumes each asset keeps its recent usage rate (hours/day on the Assets view). Log a fresh meter reading after every hire to keep this honest.</p>`;
+}
+function vAssets(){
+  let rows=S.assets.slice();
+  if(filters.status!=="all")rows=rows.filter(a=>a.status===filters.status);
+  if(filters.type!=="all")rows=rows.filter(a=>a.type===filters.type);
+  if(filters.q){const q=filters.q.toLowerCase();rows=rows.filter(a=>(a.id+" "+a.name+" "+a.site+" "+a.customer).toLowerCase().includes(q));}
+  rows.sort((a,b)=>due(a).days-due(b).days);
+  const types=[...new Set(S.assets.map(a=>a.type))];
+  return `<h1>Assets</h1><p class="sub">Meter readings drive the forecast. A stale meter makes the due board fiction.</p>
+  <div class="toolbar">
+    <div class="field"><label for="q">Search asset, site, customer</label><input id="q" type="search" value="${esc(filters.q)}" placeholder="e.g. EX-114 or Hartley"></div>
+    <div class="field"><label for="fStatus">Status</label><select id="fStatus">
+      ${[["all","All statuses"],["available","Available"],["on-rent","On rent"],["maintenance","Maintenance"]].map(([v,l])=>`<option value="${v}" ${filters.status===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="field"><label for="fType">Type</label><select id="fType"><option value="all">All types</option>
+      ${types.map(t=>`<option ${filters.type===t?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
+    <button class="btn" data-export="csv">Export CSV</button><button class="btn" data-export="json">Export JSON</button>
+  </div>
+  <section class="card"><div class="tablewrap"><table>
+  <thead><tr><th>Asset</th><th>Status</th><th>Meter</th><th>Service due</th><th>Rate</th><th>Actions</th></tr></thead>
+  <tbody>${rows.length?rows.map(a=>{const d=due(a);return `<tr>
+    <td><strong>${a.id}</strong> ${esc(a.name)}<br><span class="muted">${esc(a.type)} · ${esc(a.site)}${a.customer?" · "+esc(a.customer):""}${a.safetyCritical?" · safety-critical":""}</span></td>
+    <td>${statusPill(a)}</td>
+    <td>${a.meter.toLocaleString()}h<br><span class="muted">${a.usagePerDay}h/day · last service ${a.lastServiceDaysAgo}d ago at ${a.lastServiceMeter.toLocaleString()}h</span></td>
+    <td>${duePill(a)}<br><span class="muted">${d.hoursLeft}h left (${d.trigger} trigger)</span></td>
+    <td>${money(a.dailyRate)}/day</td>
+    <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn small" data-meter="${a.id}" ${canEdit()?"":"disabled"}>Log meter</button>
+      ${openWO(a.id)?`<span class="pill info">${openWO(a.id).id} open</span>`:`<button class="btn small primary" data-wo="${a.id}" ${canEdit()?"":"disabled"}>Work order</button>`}
+    </div></td></tr>`;}).join("")
+    :`<tr><td colspan="6"><div class="empty"><h2>No assets match</h2><p>Try a different status, type or search.</p><button class="btn" id="clearFilters">Clear filters</button></div></td></tr>`}
+  </tbody></table></div></section>`;
+}
+function vWorkOrders(){
+  const open=S.workOrders.filter(w=>w.status!=="done"), done=S.workOrders.filter(w=>w.status==="done");
+  const card=w=>{const a=asset(w.assetId);const partsReady=w.parts.every(p=>p[1]);
+    return `<section class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">${w.id} — ${esc(w.title)}</h2>
+      <span class="pill ${w.status==="done"?"ok":w.status==="in-progress"?"warn":"info"}">${esc(w.status)}</span></div>
+    <p class="muted">${w.assetId} ${a?esc(a.name):""} · mechanic ${esc(w.mechanic)} · est. ${w.estHrs}h · opened ${w.createdDaysAgo}d ago${w.status==="done"?" · cost "+money(w.cost):""}</p>
+    ${w.notes?`<p>${esc(w.notes)}</p>`:""}
+    <h3>Parts</h3>
+    ${w.parts.map((p,i)=>`<div class="check"><input type="checkbox" id="part-${w.id}-${i}" data-part="${w.id}|${i}" ${p[1]?"checked":""} ${w.status==="done"||!canEdit()?"disabled":""}>
+      <label for="part-${w.id}-${i}">${esc(p[0])} ${p[1]?'<span class="pill ok">in stock</span>':'<span class="pill bad">waiting</span>'}</label></div>`).join("")}
+    ${w.status!=="done"?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      ${w.status==="scheduled"?`<button class="btn" data-start="${w.id}" ${canEdit()?"":"disabled"}>Start work</button>`:""}
+      <button class="btn primary" data-complete="${w.id}" ${canEdit()?"":"disabled"}>Complete service &amp; reset interval</button>
+      ${!partsReady?'<span class="pill warn">Parts outstanding — completing now records a partial service</span>':""}
+    </div>`:""}
+    </section>`;};
+  return `<h1>Work orders</h1><p class="sub">Completing a service resets both triggers: meter baseline = today's reading, calendar baseline = today.</p>
+  ${open.length?open.map(card).join(""):`<section class="card empty"><h2>No open work orders</h2><p>Create one from the Due board or Assets view before the next booking clash.</p></section>`}
+  ${done.length?`<h2 style="margin:20px 0 10px">Completed</h2>${done.map(card).join("")}`:""}`;
+}
+function vDowntime(){
+  const rows=S.downtime.slice().sort((a,b)=>a.daysAgo-b.daysAgo);
+  const total=rows.reduce((a,d)=>a+downtimeCost(d),0);
+  return `<h1>Downtime log</h1><p class="sub">Costed at each asset's daily rental rate — the revenue that did not happen. Total last 30 days: <strong>${money(total)}</strong>.</p>
+  <div class="toolbar"><button class="btn primary" id="newDtBtn" ${canEdit()?"":"disabled"}>+ Log downtime</button>
+  <button class="btn" id="exportDtBtn">Export CSV</button></div>
+  <section class="card"><div class="tablewrap"><table>
+  <thead><tr><th>When</th><th>Asset</th><th>Cause</th><th>Days down</th><th>Lost revenue</th><th>Note</th></tr></thead>
+  <tbody>${rows.length?rows.map(d=>{const a=asset(d.assetId);return `<tr>
+    <td>${d.daysAgo===0?"Today":d.daysAgo+"d ago"}</td>
+    <td><strong>${d.assetId}</strong> ${a?esc(a.name):""}</td><td>${esc(d.cause)}</td>
+    <td>${d.days}</td><td><strong>${money(downtimeCost(d))}</strong></td><td>${esc(d.note)}</td></tr>`;}).join("")
+    :`<tr><td colspan="6"><div class="empty">No downtime logged. Either a perfect month or nobody is writing it down.</div></td></tr>`}
+  </tbody></table></div></section>`;
+}
+function vSettings(){
+  return `<h1>Settings</h1><p class="sub">Service intervals by asset type, the due-soon window, and weekly mechanic capacity.</p>
+  <section class="card"><form id="settingsForm" novalidate><div class="form-grid">
+    <div class="field"><label for="sSoon">Due-soon window (days)</label><input id="sSoon" type="number" min="1" max="90" value="${S.settings.dueSoonDays}" ${canEdit()?"":"disabled"}></div>
+    ${Object.entries(S.intervals).map(([t,iv])=>`
+      <div class="field"><label for="ivH-${esc(t)}">${esc(t)} — meter interval (hours)</label><input id="ivH-${esc(t)}" data-iv-hours="${esc(t)}" type="number" min="10" value="${iv.hours}" ${canEdit()?"":"disabled"}></div>
+      <div class="field"><label for="ivM-${esc(t)}">${esc(t)} — calendar interval (months)</label><input id="ivM-${esc(t)}" data-iv-months="${esc(t)}" type="number" min="1" max="24" value="${iv.months}" ${canEdit()?"":"disabled"}></div>`).join("")}
+  </div><p class="err" id="sErr" role="alert"></p>
+  <button class="btn primary" type="submit" ${canEdit()?"":"disabled"}>Save intervals</button></form>
+  <h3>Mechanic capacity</h3>
+  ${S.settings.mechanics.map(m=>`<p>${esc(m.name)} — ${mechanicLoad(m.name)}h booked of ${m.capacityHrs}h/week</p>`).join("")}</section>
+  <section class="card" style="margin-top:16px"><h2>Data &amp; connection</h2>
+  <p class="muted">State persists in localStorage. Preview the error state shown when telematics/meter feeds are unreachable, or reset the sample fleet.</p>
+  <p><button class="btn" id="syncBtn">Test telematics sync</button>
+  <button class="btn" id="resetBtn" ${canEdit()?"":"disabled"}>Reset to sample data</button></p>
+  <h3>Audit log</h3><ul>${S.audit.slice(0,8).map(a=>`<li><span class="muted">${a.daysAgo===0?"Today":a.daysAgo+"d ago"}</span> — ${esc(a.text)}</li>`).join("")}</ul></section>`;
+}
+
+/* ---------- actions ---------- */
+function openWorkOrder(assetId){
+  const a=asset(assetId),d=due(a),tasks=S.serviceTasks[a.type]||["Service per manufacturer schedule"];
+  const leastLoaded=S.settings.mechanics.slice().sort((x,y)=>mechanicLoad(x.name)-mechanicLoad(y.name))[0];
+  $("#modalTitle").textContent=`Work order — ${a.id} ${a.name}`;
+  $("#modalBody").innerHTML=`
+    <p>${duePill(a)} <span class="muted">Meter ${a.meter.toLocaleString()}h · due at ${d.meterDueAt.toLocaleString()}h or ${d.iv.months} months · next booking in ${a.nextBookingInDays}d</span></p>
+    <div class="form-grid">
+      <div class="field full"><label for="woTitle">Title *</label><input id="woTitle" value="${d.iv.hours}h service — ${esc(a.type.toLowerCase())}"></div>
+      <div class="field"><label for="woMechanic">Mechanic (least loaded pre-selected)</label>
+        <select id="woMechanic">${S.settings.mechanics.map(m=>`<option ${m.name===leastLoaded.name?"selected":""}>${esc(m.name)}</option>`).join("")}</select></div>
+      <div class="field"><label for="woHrs">Estimated hours *</label><input id="woHrs" type="number" min="0.5" step="0.5" value="4"></div>
+    </div>
+    <h3>Service checklist (${esc(a.type)})</h3>
+    <ul>${tasks.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+    <p class="muted" id="woLoad"></p><p class="err" id="woErr" role="alert"></p>`;
+  $("#modalOk").textContent="Create work order";
+  const upd=()=>{const m=$("#woMechanic").value,cap=S.settings.mechanics.find(x=>x.name===m);
+    const load=mechanicLoad(m)+(+$("#woHrs").value||0);
+    $("#woLoad").textContent=`${m} would be at ${load}h of ${cap.capacityHrs}h this week${load>cap.capacityHrs?" — over capacity; expect slippage or reassign.":"."}`;};
+  $("#modal").showModal();upd();
+  $("#woMechanic").onchange=upd;$("#woHrs").oninput=upd;
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const title=$("#woTitle").value.trim(),hrs=+$("#woHrs").value;
+    if(!title||!(hrs>0)){$("#woErr").textContent="Title and estimated hours above zero are required.";e.preventDefault();return;}
+    const id="WO-"+(Math.max(0,...S.workOrders.map(w=>+w.id.slice(3)))+1);
+    S.workOrders.unshift({id,assetId,title,mechanic:$("#woMechanic").value,estHrs:hrs,status:"scheduled",
+      createdDaysAgo:0,parts:tasks.slice(0,3).map(t=>[t.split(" &")[0]+" kit",false]),cost:0,notes:""});
+    audit(`${id} created: ${title} for ${assetId} (${$("#woMechanic").value}, ${hrs}h)`);
+    save();view="workorders";render();toast(`${id} created for ${assetId}. Parts checklist is on the work order.`);
+  };
+}
+function openMeter(assetId){
+  const a=asset(assetId);
+  $("#modalTitle").textContent=`Log meter — ${a.id}`;
+  $("#modalBody").innerHTML=`<div class="form-grid">
+    <div class="field"><label for="mValue">Meter reading (hours) *</label><input id="mValue" type="number" min="${a.meter}" value="${a.meter}"></div>
+    <div class="field"><label for="mUsage">Recent usage (hours/day)</label><input id="mUsage" type="number" min="0.1" step="0.1" value="${a.usagePerDay}"></div>
+  </div><p class="muted">Current reading ${a.meter.toLocaleString()}h. Readings cannot go backwards — a lower number means a swapped meter or a typo; both need a human.</p>
+  <p class="err" id="mErr" role="alert"></p>`;
+  $("#modalOk").textContent="Save reading";
+  $("#modal").showModal();
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const v=+$("#mValue").value,u=+$("#mUsage").value;
+    if(!(v>=a.meter)){$("#mErr").textContent=`Reading must be at least the current ${a.meter.toLocaleString()}h.`;e.preventDefault();return;}
+    if(!(u>0)){$("#mErr").textContent="Usage must be above zero hours/day.";e.preventDefault();return;}
+    a.meter=v;a.usagePerDay=u;audit(`${a.id} meter logged: ${v.toLocaleString()}h (${u}h/day)`);
+    save();render();toast(`${a.id} meter updated — due forecast recalculated (${due(a).days}d).`);
+  };
+}
+function openComplete(woId){
+  const w=S.workOrders.find(x=>x.id===woId),a=asset(w.assetId);
+  const missing=w.parts.filter(p=>!p[1]);
+  $("#modalTitle").textContent=`Complete ${w.id} — ${a.id}`;
+  $("#modalBody").innerHTML=`
+    ${missing.length?`<p role="alert"><strong>Parts outstanding:</strong> ${missing.map(p=>esc(p[0])).join(", ")}. Completing records a partial service; the interval still resets, so note what was skipped.</p>`:""}
+    <div class="form-grid">
+      <div class="field"><label for="cMeter">Meter at service (hours) *</label><input id="cMeter" type="number" min="${a.meter}" value="${a.meter}"></div>
+      <div class="field"><label for="cCost">Total cost — parts + labour ($) *</label><input id="cCost" type="number" min="0" step="1" value="380"></div>
+      <div class="field full"><label for="cNote">Completion note</label><input id="cNote" placeholder="e.g. Oil sample sent; track wear at 60%"></div>
+    </div><p class="err" id="cErr" role="alert"></p>`;
+  $("#modalOk").textContent="Complete & reset interval";
+  $("#modal").showModal();
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const meter=+$("#cMeter").value,cost=+$("#cCost").value;
+    if(!(meter>=a.meter)){$("#cErr").textContent="Meter at service cannot be below the current reading.";e.preventDefault();return;}
+    if(!(cost>=0)){$("#cErr").textContent="Enter the service cost (0 if under warranty).";e.preventDefault();return;}
+    w.status="done";w.cost=cost;if($("#cNote").value.trim())w.notes=$("#cNote").value.trim();
+    a.meter=meter;a.lastServiceMeter=meter;a.lastServiceDaysAgo=0;
+    if(a.status==="maintenance")a.status="available";
+    audit(`${w.id} completed: ${a.id} serviced at ${meter.toLocaleString()}h, ${money(cost)}${missing.length?" (partial — parts outstanding)":""}`);
+    save();render();toast(`${a.id} serviced. Next due in ~${due(a).days} days.`);
+  };
+}
+function openDowntime(){
+  $("#modalTitle").textContent="Log downtime";
+  $("#modalBody").innerHTML=`<div class="form-grid">
+    <div class="field"><label for="dtAsset">Asset</label><select id="dtAsset">${S.assets.map(a=>`<option value="${a.id}">${a.id} — ${esc(a.name)} (${money(a.dailyRate)}/day)</option>`).join("")}</select></div>
+    <div class="field"><label for="dtCause">Cause</label><select id="dtCause">${["Unplanned repair","Waiting for parts","Waiting for mechanic","Overdue service grounded","Damage on hire","Planned service"].map(c=>`<option>${c}</option>`).join("")}</select></div>
+    <div class="field"><label for="dtDays">Days down *</label><input id="dtDays" type="number" min="0.25" step="0.25" value="1"></div>
+    <div class="field"><label for="dtAgo">Started (days ago)</label><input id="dtAgo" type="number" min="0" value="0"></div>
+    <div class="field full"><label for="dtNote">Note</label><input id="dtNote" placeholder="What happened, in one line"></div>
+  </div><p class="muted" id="dtCost"></p><p class="err" id="dtErr" role="alert"></p>`;
+  $("#modalOk").textContent="Log downtime";
+  const upd=()=>{const a=asset($("#dtAsset").value);$("#dtCost").textContent=`Lost revenue at ${money(a.dailyRate)}/day: ${money(a.dailyRate*(+$("#dtDays").value||0))}.`;};
+  $("#modal").showModal();upd();
+  $("#dtAsset").onchange=upd;$("#dtDays").oninput=upd;
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const days=+$("#dtDays").value,ago=+$("#dtAgo").value;
+    if(!(days>0)||!(ago>=0)){$("#dtErr").textContent="Days down must be above zero; start cannot be in the future.";e.preventDefault();return;}
+    const id="DT-"+(Math.max(0,...S.downtime.map(d=>+d.id.slice(3)))+1);
+    S.downtime.unshift({id,assetId:$("#dtAsset").value,daysAgo:ago,days,cause:$("#dtCause").value,note:$("#dtNote").value.trim()});
+    audit(`Downtime logged: ${$("#dtAsset").value} ${days}d (${$("#dtCause").value})`);
+    save();render();toast(`Downtime logged for ${$("#dtAsset").value}: ${money(asset($("#dtAsset").value).dailyRate*days)} lost revenue.`);
+  };
+}
+function openAsset(){
+  if(!canEdit()){toast("Viewer role is read-only.");return;}
+  const types=Object.keys(S.intervals);
+  $("#modalTitle").textContent="Add asset";
+  $("#modalBody").innerHTML=`<div class="form-grid">
+    <div class="field"><label for="aId">Asset ID *</label><input id="aId" placeholder="EX-140"></div>
+    <div class="field"><label for="aName">Name *</label><input id="aName" placeholder="Mini excavator 5t"></div>
+    <div class="field"><label for="aType">Type</label><select id="aType">${types.map(t=>`<option>${esc(t)}</option>`).join("")}</select></div>
+    <div class="field"><label for="aSite">Site</label><input id="aSite" value="North yard"></div>
+    <div class="field"><label for="aMeter">Current meter (hours) *</label><input id="aMeter" type="number" min="0" value="0"></div>
+    <div class="field"><label for="aRate">Daily rental rate ($) *</label><input id="aRate" type="number" min="1" value="150"></div>
+    <div class="field"><label for="aUsage">Typical usage (hours/day)</label><input id="aUsage" type="number" min="0.1" step="0.1" value="5"></div>
+    <div class="field"><label for="aSince">Days since last service</label><input id="aSince" type="number" min="0" value="0"></div>
+  </div><p class="err" id="aErr" role="alert"></p>`;
+  $("#modalOk").textContent="Add asset";
+  $("#modal").showModal();
+  $("#modalForm").onsubmit=e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    const id=$("#aId").value.trim().toUpperCase(),name=$("#aName").value.trim();
+    const meter=+$("#aMeter").value,rate=+$("#aRate").value;
+    if(!id||!name){$("#aErr").textContent="Asset ID and name are required.";e.preventDefault();return;}
+    if(asset(id)){$("#aErr").textContent=`Asset ${id} already exists — IDs must be unique or work orders attach to the wrong machine.`;e.preventDefault();return;}
+    if(!(meter>=0)||!(rate>0)){$("#aErr").textContent="Meter at or above 0, daily rate above $0.";e.preventDefault();return;}
+    S.assets.push({id,name,type:$("#aType").value,site:$("#aSite").value.trim()||"North yard",status:"available",customer:"",
+      meter,usagePerDay:+$("#aUsage").value||5,lastServiceMeter:meter,lastServiceDaysAgo:+$("#aSince").value||0,
+      dailyRate:rate,nextBookingInDays:14,safetyCritical:false});
+    audit(`Asset ${id} (${name}) added to the fleet`);
+    save();view="assets";render();toast(`${id} added. Service interval starts from today's meter.`);
+  };
+}
+function bind(){
+  $$("[data-wo]").forEach(b=>b.onclick=()=>openWorkOrder(b.dataset.wo));
+  $$("[data-meter]").forEach(b=>b.onclick=()=>openMeter(b.dataset.meter));
+  $$("[data-export]").forEach(b=>b.onclick=()=>exportAssets(b.dataset.export));
+  const q=$("#q");if(q)q.oninput=()=>{filters.q=q.value;const pos=q.selectionStart;render();const nq=$("#q");nq.focus();nq.setSelectionRange(pos,pos);};
+  const fs=$("#fStatus");if(fs)fs.onchange=()=>{filters.status=fs.value;render();};
+  const ft=$("#fType");if(ft)ft.onchange=()=>{filters.type=ft.value;render();};
+  const cf=$("#clearFilters");if(cf)cf.onclick=()=>{filters.q="";filters.status="all";filters.type="all";render();};
+  $$("[data-part]").forEach(c=>c.onchange=()=>{const [id,i]=c.dataset.part.split("|");
+    S.workOrders.find(w=>w.id===id).parts[+i][1]=c.checked;save();render();});
+  $$("[data-start]").forEach(b=>b.onclick=()=>{const w=S.workOrders.find(x=>x.id===b.dataset.start);
+    w.status="in-progress";const a=asset(w.assetId);if(a)a.status="maintenance";
+    audit(`${w.id} started (${w.assetId}, ${w.mechanic})`);save();render();toast(`${w.id} in progress — ${w.assetId} is in maintenance.`);});
+  $$("[data-complete]").forEach(b=>b.onclick=()=>openComplete(b.dataset.complete));
+  const nd=$("#newDtBtn");if(nd)nd.onclick=openDowntime;
+  const ed=$("#exportDtBtn");if(ed)ed.onclick=()=>{
+    const head=["Asset","Cause","Days down","Started days ago","Lost revenue","Note"];
+    download("fleetdue-downtime.csv",[head.join(","),...S.downtime.map(d=>[d.assetId,d.cause,d.days,d.daysAgo,downtimeCost(d).toFixed(0),d.note].map(csvCell).join(","))].join("\n"),"text/csv");
+    toast(`Exported ${S.downtime.length} downtime records.`);};
+  const sf=$("#settingsForm");if(sf)sf.onsubmit=e=>{e.preventDefault();
+    const soon=+$("#sSoon").value;let ok=soon>=1&&soon<=90;
+    const ivs={};Object.keys(S.intervals).forEach(t=>{
+      const h=+document.querySelector(`[data-iv-hours="${t}"]`).value;
+      const m=+document.querySelector(`[data-iv-months="${t}"]`).value;
+      if(!(h>=10)||!(m>=1&&m<=24))ok=false;ivs[t]={hours:h,months:m};});
+    if(!ok){$("#sErr").textContent="Due-soon 1–90 days; meter intervals at least 10h; calendar intervals 1–24 months.";e.preventDefault();return;}
+    S.settings.dueSoonDays=soon;S.intervals=ivs;audit("Service intervals updated");
+    save();render();toast("Intervals saved — due board recalculated.");};
+  const sb=$("#syncBtn");if(sb)sb.onclick=()=>{sb.disabled=true;sb.textContent="Syncing…";
+    setTimeout(()=>{sb.disabled=false;sb.textContent="Test telematics sync";
+      const bn=$("#banner");bn.hidden=false;
+      bn.innerHTML=`<span><strong>Telematics feed unreachable.</strong> Meter readings may be stale, so due forecasts are estimates until the feed returns. Manual meter logging still works.</span><button class="btn small" id="bannerRetry">Retry</button>`;
+      $("#bannerRetry").onclick=()=>{bn.hidden=true;toast("Telematics sync recovered — readings are current.");};},700);};
+  const rb=$("#resetBtn");if(rb)rb.onclick=()=>{S=seed();save();render();toast("Sample data restored.");};
+}
+function render(){
+  renderNav();
+  $("#main").innerHTML=loading?skeleton():
+    view==="overview"?vOverview():view==="due"?vDue():view==="assets"?vAssets():
+    view==="workorders"?vWorkOrders():view==="downtime"?vDowntime():vSettings();
+  if(!loading)bind();
+}
+load();
+$("#roleSelect").onchange=e=>{role=e.target.value;render();toast(role==="viewer"?"Viewer role: read-only.":"Acting as "+e.target.selectedOptions[0].text+".");};
+$("#themeBtn").onclick=()=>{const dark=document.documentElement.dataset.theme!=="dark";
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  $("#themeBtn").textContent=dark?"Light mode":"Dark mode";$("#themeBtn").setAttribute("aria-pressed",dark);};
+$("#newAssetBtn").onclick=openAsset;
+render();
+</script>
+</body></html>
