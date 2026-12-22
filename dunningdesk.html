@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DunningDesk — Subscription Payment Recovery Console</title>
+<meta name="description" content="Recover failed subscription payments with decline-aware retries, grace periods and dunning email sequences.">
+<style>:root{--bg:#eef1f7;--surface:#fff;--surface2:#f6f8fc;--ink:#16203a;--muted:#5b6a87;--line:#d9e0ee;--brand:#3b4fd8;--brand-ink:#fff;--teal:#0e8a7b;--amber:#b97a08;--red:#c62f3b;--green:#177a45;--rail:#101a38;--rail-ink:#dbe3ff;--focus:#7a8cff;--shadow:0 10px 30px rgba(16,26,56,.12);--radius:14px}
+[data-theme=dark]{--bg:#0b1120;--surface:#141d33;--surface2:#1a2542;--ink:#e8edfb;--muted:#9fb0d4;--line:#2a3757;--brand:#7a8cff;--brand-ink:#0b1120;--rail:#070d1d;--shadow:0 10px 30px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--brand);color:var(--brand-ink);padding:8px 14px;border-radius:8px;z-index:99}
+.skip:focus{left:8px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.shell{display:flex;min-height:100vh}
+.rail{width:238px;flex:0 0 238px;background:var(--rail);color:var(--rail-ink);padding:22px 16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+.brand{font-size:21px;letter-spacing:.2px;display:flex;gap:10px;align-items:center}
+.brand-mark{background:var(--teal);color:#fff;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700}
+.rail-tag{margin:0;color:#93a4d4;font-size:13px}
+#nav{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#nav button{text-align:left;background:none;border:0;color:var(--rail-ink);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit;display:flex;justify-content:space-between;align-items:center}
+#nav button:hover{background:rgba(255,255,255,.08)}
+#nav button[aria-current=page]{background:var(--brand);color:#fff;font-weight:600}
+#nav .count{background:rgba(255,255,255,.18);border-radius:99px;padding:0 8px;font-size:12px}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.rail-stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px}
+.rail-stat span{display:block;font-size:22px;font-weight:700;color:#fff}
+.rail-stat small{color:#93a4d4}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;gap:16px;align-items:center;padding:18px 26px 6px;flex-wrap:wrap}
+.topbar h1{margin:0;font-size:25px}
+.muted{color:var(--muted)} .topbar p{margin:2px 0 0}
+.top-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+textarea{width:100%;min-height:90px}
+.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 15px;font-weight:600}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.teal{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.danger{color:var(--red);border-color:var(--red);background:transparent}
+.btn.ghost{background:transparent;color:var(--rail-ink);border-color:rgba(255,255,255,.25)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.icon-btn{display:none;font-size:20px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+main{padding:18px 26px 30px}
+.foot{padding:0 26px 22px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.kpi b{font-size:27px;display:block}
+.kpi span{color:var(--muted);font-size:13px}
+.kpi .delta{font-size:13px;font-weight:700}
+.up{color:var(--green)} .down{color:var(--red)} .warn{color:var(--amber)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2{margin:0 0 4px;font-size:18px}.card h3{margin:0 0 8px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:150px}
+.col h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between}
+.ticket{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:10px;margin-bottom:9px;cursor:pointer;width:100%;text-align:left;font:inherit;color:var(--ink)}
+.ticket:hover{border-color:var(--brand)}
+.ticket b{display:block}.ticket small{color:var(--muted)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.pill.soft{background:#fff4e0;color:#7a4d00}.pill.hard{background:#fde3e5;color:#8c1d26}
+.pill.ok{background:#e0f4e8;color:#0d5c31}.pill.info{background:#e3e8ff;color:#24348f}.pill.grey{background:var(--surface2);color:var(--muted)}
+[data-theme=dark] .pill.soft{background:#3d2e08;color:#ffd88a}[data-theme=dark] .pill.hard{background:#43151a;color:#ffb3ba}
+[data-theme=dark] .pill.ok{background:#0f3520;color:#8fe6b4}[data-theme=dark] .pill.info{background:#1d2960;color:#b9c6ff}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+th button{background:none;border:0;font:inherit;color:inherit;cursor:pointer;font-weight:700;padding:0}
+tr:hover td{background:var(--surface2)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.empty,.errorbox,.loading{text-align:center;padding:44px 18px;border:1.5px dashed var(--line);border-radius:var(--radius);background:var(--surface)}
+.empty .big{font-size:36px}.errorbox{border-color:var(--red);color:var(--red)}
+.skel{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--surface2),var(--line),var(--surface2));margin:10px auto;max-width:520px;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+.bars{display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:170px 1fr 90px;gap:12px;align-items:center}
+.bar{height:14px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--teal));border-radius:99px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.seq-step{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--surface2)}
+.seq-step header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.day-badge{background:var(--brand);color:var(--brand-ink);border-radius:8px;padding:2px 10px;font-weight:700;font-size:13px}
+label.field{display:block;margin-bottom:12px;font-weight:600;font-size:14px}
+label.field input,label.field select{width:100%;margin-top:5px;font-weight:400}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.field-error{color:var(--red);font-size:13px;font-weight:600}
+.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.timeline li{padding:0 0 14px 12px;position:relative}
+.timeline li::before{content:"";position:absolute;left:-25px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--brand)}
+.timeline small{color:var(--muted);display:block}
+.modal-back{position:fixed;inset:0;background:rgba(8,12,28,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--surface);color:var(--ink);border-radius:16px;max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:22px;box-shadow:var(--shadow)}
+.modal.wide{max-width:820px}
+.modal h2{margin-top:0}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.email-preview{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface2);white-space:pre-wrap}
+#toastRoot{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:9px}
+.toast{background:var(--rail);color:#fff;border-radius:12px;padding:13px 17px;box-shadow:var(--shadow);max-width:360px}
+.toast.err{background:var(--red)}
+.scrim{position:fixed;inset:0;background:rgba(8,12,28,.5);z-index:30}
+@media(max-width:900px){
+ .rail{position:fixed;left:0;top:0;z-index:40;transform:translateX(-105%);transition:transform .25s}
+ .rail.open{transform:none}
+ .icon-btn{display:block}
+ .grid2,.form-grid{grid-template-columns:1fr}
+ main,.topbar{padding-left:16px;padding-right:16px}
+ .bar-row{grid-template-columns:110px 1fr 70px}
+ .top-actions{margin-left:0}
+}
+@media print{.rail,.top-actions,.toolbar,.pager,#toastRoot{display:none!important}main{padding:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Primary">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">↻</span><span>Dunning<strong>Desk</strong></span></div>
+    <p class="rail-tag">Payment recovery, not collections.</p>
+    <nav id="nav" aria-label="Views"></nav>
+    <div class="rail-foot">
+      <div class="rail-stat"><span id="railAtRisk">—</span><small>revenue at risk</small></div>
+      <button class="btn ghost sm" id="themeBtn" aria-pressed="false">🌙 Dark mode</button>
+      <button class="btn ghost sm" id="resetBtn">Reset demo data</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="content">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false" aria-controls="rail">☰</button>
+      <div><h1 id="viewTitle">Recovery overview</h1><p id="viewSub" class="muted"></p></div>
+      <div class="top-actions">
+        <label class="sr-only" for="globalSearch">Search cases</label>
+        <input id="globalSearch" type="search" placeholder="Search customer, plan, decline…" autocomplete="off">
+        <button class="btn" id="exportBtn">Export CSV</button>
+        <button class="btn primary" id="addBtn">+ New case</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><div id="view" aria-live="polite"></div></main>
+    <footer class="foot muted">DunningDesk demo — data lives in your browser (localStorage). Connect Stripe/Paddle via docs/INTEGRATION.md.</footer>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite" aria-atomic="false"></div>
+<script>/* DunningDesk seed data — edit freely. Dates are offsets (days ago) so the demo always looks current. */
+window.DD_SEED = {
+  policy: { retryDays: [1, 3, 5, 8], graceDays: 14, maxAttempts: 4, pauseAccessAfterGrace: true, cardUpdater: true, emailFrom: "billing@yourproduct.com" },
+  sequence: [
+    { id: "s1", day: 0, subject: "Quick heads-up: your {{plan}} payment didn't go through", body: "Hi {{first_name}},\n\nWe tried to renew your {{plan}} plan ({{amount}}) today, but your bank declined the charge ({{decline_reason}}). No action is needed if this was a temporary bank hold — we'll retry automatically.\n\nIf your card changed, you can update it in 30 seconds here: {{update_link}}\n\nYour access stays on during the grace period until {{grace_end}}.\n\nThanks,\nThe {{product}} team" },
+    { id: "s2", day: 3, subject: "Still unable to process your {{plan}} payment", body: "Hi {{first_name}},\n\nWe retried your {{plan}} payment ({{amount}}) and it was declined again ({{decline_reason}}).\n\nUpdating your payment method takes under a minute: {{update_link}}\n\nYour workspace stays fully active until {{grace_end}}.\n\nThanks,\nThe {{product}} team" },
+    { id: "s3", day: 7, subject: "Your {{product}} access pauses on {{grace_end}}", body: "Hi {{first_name}},\n\nThis is a friendly last reminder: your {{plan}} payment of {{amount}} is still outstanding, and access pauses on {{grace_end}} if it isn't resolved.\n\nUpdate your card here: {{update_link}}\n\nIf you meant to cancel, you can ignore this — no further charges will be attempted after {{grace_end}}.\n\nThe {{product}} team" },
+    { id: "s4", day: 13, subject: "Final notice before your {{plan}} plan is cancelled", body: "Hi {{first_name}},\n\nTomorrow ({{grace_end}}) your {{plan}} subscription will be cancelled because the {{amount}} payment could not be collected.\n\nYou can keep everything exactly as it is by updating your payment method now: {{update_link}}\n\nThe {{product}} team" }
+  ],
+  cases: [
+    ["Maya Chen","Northwind Studio","maya@northwindstudio.com","Pro annual",588,"card_expired","hard",2,1,"failed"],
+    ["Jonas Weber","Weber Logistics","jonas@weber-logistics.de","Team monthly",149,"insufficient_funds","soft",1,1,"retrying"],
+    ["Priya Nair","Bloom Analytics","priya@bloomanalytics.io","Growth monthly",79,"insufficient_funds","soft",4,2,"retrying"],
+    ["Tom Alvarez","Alvarez Fitness","tom@alvarezfitness.com","Pro monthly",49,"do_not_honor","soft",6,3,"grace"],
+    ["Sara Lindqvist","Fjord Design AB","sara@fjorddesign.se","Team annual",1428,"card_expired","hard",9,2,"grace"],
+    ["David Okafor","Okafor Legal","david@okaforlegal.com","Pro monthly",49,"insufficient_funds","soft",0,1,"failed"],
+    ["Emma Rossi","Rossi Interiors","emma@rossiinteriors.it","Growth monthly",79,"authentication_required","soft",3,1,"retrying"],
+    ["Liam Murphy","Murphy Media","liam@murphymedia.ie","Starter monthly",19,"card_declined","soft",12,4,"grace"],
+    ["Aiko Tanaka","Tanaka Labs","aiko@tanakalabs.jp","Team monthly",149,"expired_card_reissued","hard",5,1,"failed"],
+    ["Noah Smith","Smith & Co Realty","noah@smithcorealty.com","Growth annual",758,"insufficient_funds","soft",8,3,"grace"],
+    ["Lucia Fernandez","Fernandez Events","lucia@fernandezevents.es","Pro monthly",49,"processing_error","soft",1,1,"retrying"],
+    ["Omar Haddad","Haddad Consulting","omar@haddadconsulting.com","Team monthly",149,"do_not_honor","soft",15,4,"churned"],
+    ["Grace Liu","Liu Accounting","grace@liuaccounting.com","Pro annual",588,"card_expired","hard",11,3,"recovered"],
+    ["Felix Braun","Braun Software","felix@braunsoftware.de","Growth monthly",79,"insufficient_funds","soft",7,2,"recovered"],
+    ["Isabelle Martin","Martin Photo","isabelle@martinphoto.fr","Starter monthly",19,"insufficient_funds","soft",2,1,"failed"],
+    ["Raj Patel","Patel Clinics","raj@patelclinics.com","Team annual",1428,"authentication_required","soft",10,2,"grace"],
+    ["Hannah Brooks","Brooks Marketing","hannah@brooksmarketing.com","Pro monthly",49,"card_declined","soft",14,4,"churned"],
+    ["Mateusz Kowalski","Kowalski IT","mateusz@kowalski-it.pl","Growth monthly",79,"insufficient_funds","soft",3,2,"retrying"],
+    ["Yuki Mori","Mori Architecture","yuki@moriarch.jp","Pro annual",588,"card_expired","hard",6,1,"failed"],
+    ["Clara Dubois","Dubois Conseil","clara@duboisconseil.fr","Team monthly",149,"insufficient_funds","soft",9,3,"recovered"]
+  ]
+};
+</script>
+<script>"use strict";
+/* DunningDesk — subscription payment recovery console (vanilla JS, no build step) */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KEY="dunningdesk.v1";
+const STAGES=[["failed","Failed"],["retrying","Retrying"],["grace","In grace"],["recovered","Recovered"],["churned","Churned"]];
+const DECLINES={card_expired:"Card expired",expired_card_reissued:"Card reissued",insufficient_funds:"Insufficient funds",do_not_honor:"Do not honor (issuer)",card_declined:"Generic decline",authentication_required:"Authentication required (3DS)",processing_error:"Processing error"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2});
+const dayMs=864e5, today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fmtDate=iso=>new Date(iso+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const isoOf=d=>d.toISOString().slice(0,10);
+const addDays=(iso,n)=>isoOf(new Date(new Date(iso+"T00:00:00").getTime()+n*dayMs));
+let uid=1000; const nextId=p=>p+(++uid)+Date.now().toString(36);
+
+function seed(){
+  const t=today();
+  const cases=window.DD_SEED.cases.map((c,i)=>{
+    const failed=isoOf(new Date(t.getTime()-c[7]*dayMs));
+    const graceEnd=addDays(failed,window.DD_SEED.policy.graceDays);
+    const stage=c[9];
+    return {id:"case"+(i+1),customer:c[0],company:c[1],email:c[2],plan:c[3],amount:c[4],decline:c[5],type:c[6],
+      failedDate:failed,attempts:c[8],stage,graceEnd,
+      nextRetry:(["failed","retrying","grace"].includes(stage)&&c[6]==="soft")?addDays(failed,window.DD_SEED.policy.retryDays[Math.min(c[8],3)]):"",
+      emailStep:Math.min(c[8],4),owner:["Billing ops","Founder","Support"][i%3],notes:"",
+      history:[{at:failed,text:`Renewal charge of ${money(c[4])} declined — ${DECLINES[c[5]]} (${c[6]} decline).`},
+               ...(c[8]>1?[{at:addDays(failed,3),text:`Automatic retry #${c[8]} declined again.`}]:[]),
+               ...(stage==="recovered"?[{at:addDays(failed,6),text:"Payment collected. Subscription restored to active."}]:[]),
+               ...(stage==="churned"?[{at:graceEnd,text:"Grace period ended with no payment. Subscription cancelled (involuntary churn)."}]:[])]};
+  });
+  return {cases,policy:structuredClone(window.DD_SEED.policy),sequence:structuredClone(window.DD_SEED.sequence),
+    activity:[{at:isoOf(t),text:"Demo workspace loaded with 20 recovery cases."}],theme:"light"};
+}
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
+if(!state.cases)state=seed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("Storage full — export CSV to back up your cases.","err")}}
+if(!localStorage.getItem(KEY))save();
+function log(text){state.activity.unshift({at:isoOf(today()),text});state.activity=state.activity.slice(0,200)}
+function toast(msg,kind){const t=document.createElement("div");t.className="toast"+(kind==="err"?" err":"");t.textContent=msg;$("#toastRoot").append(t);setTimeout(()=>t.remove(),4200)}
+
+let view="overview",query="",fStage="all",fType="all",sortKey="amount",sortDir=-1,page=1;const PER=8;
+let selected=new Set();
+const VIEWS=[["overview","Recovery overview","Where failed payments stand, and what to do next."],
+ ["cases","Recovery cases","Every failed payment, its retry plan and grace deadline."],
+ ["sequence","Dunning emails","The 4-step sequence customers actually receive."],
+ ["policy","Retry & grace policy","Decline-aware retry timing and access rules."],
+ ["activity","Activity log","Audit trail of retries, emails and outcomes."]];
+
+function stats(){
+  const open=state.cases.filter(c=>["failed","retrying","grace"].includes(c.stage));
+  const rec=state.cases.filter(c=>c.stage==="recovered"),chu=state.cases.filter(c=>c.stage==="churned");
+  const closed=rec.length+chu.length;
+  return {open,atRisk:open.reduce((s,c)=>s+c.amount,0),recovered:rec.reduce((s,c)=>s+c.amount,0),
+    rate:closed?Math.round(rec.length/closed*100):0,
+    dueToday:open.filter(c=>c.nextRetry&&c.nextRetry<=isoOf(today())).length,
+    graceEnding:open.filter(c=>c.graceEnd<=addDays(isoOf(today()),3)).length};
+}
+function renderNav(){
+  const s=stats();
+  $("#railAtRisk").textContent=money(s.atRisk);
+  $("#nav").innerHTML=VIEWS.map(([id,label])=>`<button data-view="${id}" ${view===id?'aria-current="page"':""}>${label}${id==="cases"?`<span class="count">${s.open.length} open</span>`:""}</button>`).join("");
+  $$("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.view;page=1;closeRail();render(true)});
+  const v=VIEWS.find(v=>v[0]===view);$("#viewTitle").textContent=v[1];$("#viewSub").textContent=v[2];
+}
+function render(loading){
+  renderNav();
+  const root=$("#view");
+  if(loading){root.innerHTML=`<div class="loading" role="status"><p>Loading ${esc(VIEWS.find(v=>v[0]===view)[1].toLowerCase())}…</p><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+    setTimeout(()=>{if(view)draw()},220);return}
+  draw();
+}
+function draw(){({overview:drawOverview,cases:drawCases,sequence:drawSequence,policy:drawPolicy,activity:drawActivity}[view])()}
+const stagePill=c=>`<span class="pill ${c.stage==="recovered"?"ok":c.stage==="churned"?"hard":c.stage==="grace"?"soft":"info"}">${STAGES.find(s=>s[0]===c.stage)[1]}</span>`;
+const typePill=c=>`<span class="pill ${c.type}">${c.type} decline</span>`;
+
+function drawOverview(){
+  const s=stats();
+  const byDecline={};
+  state.cases.forEach(c=>{byDecline[c.decline]=byDecline[c.decline]||{n:0,amt:0,rec:0};const d=byDecline[c.decline];d.n++;d.amt+=c.amount;if(c.stage==="recovered")d.rec++});
+  const maxAmt=Math.max(...Object.values(byDecline).map(d=>d.amt),1);
+  $("#view").innerHTML=`
+  <section class="kpis" aria-label="Key metrics">
+    <div class="kpi"><span>Revenue at risk (open cases)</span><b>${money(s.atRisk)}</b><span class="delta warn">${s.open.length} subscriptions</span></div>
+    <div class="kpi"><span>Recovered this cycle</span><b>${money(s.recovered)}</b><span class="delta up">${state.cases.filter(c=>c.stage==="recovered").length} payments collected</span></div>
+    <div class="kpi"><span>Recovery rate (closed cases)</span><b>${s.rate}%</b><span class="delta ${s.rate>=50?"up":"warn"}">benchmark with dunning: 40–60%</span></div>
+    <div class="kpi"><span>Retries due today / overdue</span><b>${s.dueToday}</b><span class="delta ${s.dueToday?"down":"up"}">${s.graceEnding} grace periods end ≤3 days</span></div>
+  </section>
+  <section class="card"><h2>Recovery pipeline</h2><p class="muted">Click any case to run a retry, send the next dunning email, or extend grace. Hard declines (expired/reissued cards) need a card update — retrying them unchanged almost never works.</p>
+    <div class="board">${STAGES.map(([id,label])=>{const list=state.cases.filter(c=>c.stage===id);
+      return `<div class="col"><h3>${label}<span>${list.length}</span></h3>${list.length?list.map(c=>`
+      <button class="ticket" data-open="${c.id}"><b>${esc(c.company)}</b><small>${esc(c.plan)} · ${money(c.amount)}</small><br>${typePill(c)} <small>${esc(DECLINES[c.decline])}</small><br><small>${c.stage==="recovered"?"Payment collected":c.stage==="churned"?"Grace ended "+fmtDate(c.graceEnd):c.type==="hard"?"Awaiting card update · grace ends "+fmtDate(c.graceEnd):"Next retry "+fmtDate(c.nextRetry)}</small></button>`).join(""):`<p class="muted">No cases here.</p>`}</div>`}).join("")}
+    </div></section>
+  <div class="grid2">
+    <section class="card"><h2>Where failures come from</h2><p class="muted">Revenue at risk by decline reason. Fix the top bar first.</p>
+      <div class="bars">${Object.entries(byDecline).sort((a,b)=>b[1].amt-a[1].amt).map(([k,d])=>`
+        <div class="bar-row"><span>${esc(DECLINES[k])}</span><span class="bar" role="img" aria-label="${money(d.amt)} at risk across ${d.n} cases"><i style="width:${Math.round(d.amt/maxAmt*100)}%"></i></span><span>${money(d.amt)} · ${d.n}</span></div>`).join("")}</div></section>
+    <section class="card"><h2>Do next</h2>
+      ${s.dueToday?`<p>⚠️ <b>${s.dueToday} retries are due.</b> Soft declines recover best 3–5 days after payday cycles — run them now.</p>`:`<p>✅ No retries due today.</p>`}
+      ${s.graceEnding?`<p>⏳ <b>${s.graceEnding} grace periods end within 3 days.</b> Send the final-notice email before access pauses.</p>`:""}
+      <p>💳 <b>${state.cases.filter(c=>c.type==="hard"&&["failed","retrying","grace"].includes(c.stage)).length} hard declines</b> are waiting on a card update — email beats retrying for these.</p>
+      <button class="btn primary" id="goCases">Work the case queue →</button></section>
+  </div>`;
+  $$("[data-open]").forEach(b=>b.onclick=()=>openCase(b.dataset.open));
+  $("#goCases").onclick=()=>{view="cases";render(true)};
+}
+
+function filtered(){
+  let list=state.cases.filter(c=>{
+    const q=query.toLowerCase();
+    return (fStage==="all"||c.stage===fStage)&&(fType==="all"||c.type===fType)&&
+      (!q||[c.customer,c.company,c.email,c.plan,DECLINES[c.decline]].join(" ").toLowerCase().includes(q))});
+  list.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="number"?x-y:String(x).localeCompare(String(y)))*sortDir});
+  return list;
+}
+function drawCases(){
+  const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PER));page=Math.min(page,pages);
+  const rows=list.slice((page-1)*PER,page*PER);
+  const th=(k,label)=>`<th aria-sort="${sortKey===k?(sortDir>0?"ascending":"descending"):"none"}"><button data-sort="${k}">${label}${sortKey===k?(sortDir>0?" ↑":" ↓"):""}</button></th>`;
+  $("#view").innerHTML=`<section class="card">
+   <div class="toolbar">
+     <label>Stage <select id="fStage"><option value="all">All stages</option>${STAGES.map(([id,l])=>`<option value="${id}" ${fStage===id?"selected":""}>${l}</option>`).join("")}</select></label>
+     <label>Decline <select id="fType"><option value="all">Soft + hard</option><option value="soft" ${fType==="soft"?"selected":""}>Soft only</option><option value="hard" ${fType==="hard"?"selected":""}>Hard only</option></select></label>
+     <span class="muted" role="status">${list.length} case${list.length===1?"":"s"}${query?` matching “${esc(query)}”`:""}</span>
+     <span class="spacer"></span>
+     <button class="btn sm" id="bulkRetry" ${selected.size?"":"disabled"}>Run retry (${selected.size})</button>
+     <button class="btn sm" id="bulkEmail" ${selected.size?"":"disabled"}>Send next email (${selected.size})</button>
+   </div>
+   ${rows.length?`<div class="tablewrap"><table><thead><tr><th><span class="sr-only">Select</span></th>${th("company","Customer")}${th("amount","Amount")}${th("decline","Decline")}${th("stage","Stage")}${th("nextRetry","Next retry")}${th("graceEnd","Grace ends")}<th>Actions</th></tr></thead>
+   <tbody>${rows.map(c=>`<tr>
+     <td><input type="checkbox" data-sel="${c.id}" ${selected.has(c.id)?"checked":""} aria-label="Select ${esc(c.company)}" ${["recovered","churned"].includes(c.stage)?"disabled":""}></td>
+     <td><b>${esc(c.company)}</b><br><small class="muted">${esc(c.customer)} · ${esc(c.plan)}</small></td>
+     <td><b>${money(c.amount)}</b><br><small class="muted">attempt ${c.attempts}</small></td>
+     <td>${esc(DECLINES[c.decline])}<br>${typePill(c)}</td>
+     <td>${stagePill(c)}</td>
+     <td>${c.nextRetry?fmtDate(c.nextRetry):"—"}</td>
+     <td>${fmtDate(c.graceEnd)}</td>
+     <td><div class="row-actions"><button class="btn sm" data-open="${c.id}">Open</button><button class="btn sm" data-edit="${c.id}">Edit</button><button class="btn sm danger" data-del="${c.id}">Delete</button></div></td>
+   </tr>`).join("")}</tbody></table></div>
+   <nav class="pager" aria-label="Pagination"><button class="btn sm" id="prev" ${page<=1?"disabled":""}>← Prev</button><span>Page ${page} of ${pages}</span><button class="btn sm" id="next" ${page>=pages?"disabled":""}>Next →</button></nav>`
+   :`<div class="empty"><div class="big" aria-hidden="true">🔍</div><h3>No cases match</h3><p class="muted">Try clearing the search or stage filter — or add a failed payment manually.</p><button class="btn" id="clearFilters">Clear filters</button> <button class="btn primary" id="emptyAdd">+ New case</button></div>`}
+  </section>`;
+  $("#fStage").onchange=e=>{fStage=e.target.value;page=1;drawCases()};
+  $("#fType").onchange=e=>{fType=e.target.value;page=1;drawCases()};
+  $$("[data-sort]").forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}drawCases()});
+  $$("[data-sel]").forEach(cb=>cb.onchange=()=>{cb.checked?selected.add(cb.dataset.sel):selected.delete(cb.dataset.sel);drawCases()});
+  $$("[data-open]").forEach(b=>b.onclick=()=>openCase(b.dataset.open));
+  $$("[data-edit]").forEach(b=>b.onclick=()=>caseForm(state.cases.find(c=>c.id===b.dataset.edit)));
+  $$("[data-del]").forEach(b=>b.onclick=()=>confirmBox("Delete this case?",`The recovery case for ${state.cases.find(c=>c.id===b.dataset.del).company} will be removed. This cannot be undone.`,()=>{
+    const c=state.cases.find(x=>x.id===b.dataset.del);state.cases=state.cases.filter(x=>x.id!==c.id);selected.delete(c.id);log(`Deleted case for ${c.company}.`);save();toast("Case deleted.");drawCases();renderNav()}));
+  const prev=$("#prev"),next=$("#next");if(prev)prev.onclick=()=>{page--;drawCases()};if(next)next.onclick=()=>{page++;drawCases()};
+  const cf=$("#clearFilters");if(cf)cf.onclick=()=>{query="";$("#globalSearch").value="";fStage="all";fType="all";drawCases()};
+  const ea=$("#emptyAdd");if(ea)ea.onclick=()=>caseForm();
+  $("#bulkRetry").onclick=()=>{[...selected].forEach(id=>runRetry(state.cases.find(c=>c.id===id),true));selected.clear();save();drawCases();renderNav()};
+  $("#bulkEmail").onclick=()=>{[...selected].forEach(id=>sendEmail(state.cases.find(c=>c.id===id),true));selected.clear();save();drawCases();renderNav()};
+}
+
+/* Core recovery logic */
+function nextRetryDate(c){
+  const days=state.policy.retryDays;
+  if(c.type==="hard")return ""; // hard declines need a new card, not another blind retry
+  const idx=Math.min(c.attempts,days.length-1);
+  return addDays(c.failedDate,days[idx]);
+}
+function runRetry(c,quiet){
+  if(!c||["recovered","churned"].includes(c.stage))return;
+  if(c.type==="hard"){if(!quiet)toast(`${c.company}: hard decline — a retry will fail until the card is updated. Send the update email instead.`,"err");
+    c.history.unshift({at:isoOf(today()),text:"Retry skipped: hard decline requires a card update first."});return}
+  c.attempts++;
+  /* Deterministic demo outcome: soft declines usually clear by attempt 3; processing errors clear at once. */
+  const success=c.decline==="processing_error"||c.attempts>=3||(c.decline==="authentication_required"&&c.attempts>=2);
+  if(success){c.stage="recovered";c.nextRetry="";c.history.unshift({at:isoOf(today()),text:`Retry #${c.attempts} succeeded — ${money(c.amount)} collected.`});log(`Recovered ${money(c.amount)} from ${c.company} on attempt ${c.attempts}.`);if(!quiet)toast(`✅ Recovered ${money(c.amount)} from ${c.company}.`)}
+  else{c.stage=c.attempts>=state.policy.maxAttempts?"grace":"retrying";c.nextRetry=nextRetryDate(c);
+    c.history.unshift({at:isoOf(today()),text:`Retry #${c.attempts} declined (${DECLINES[c.decline]}). Next retry ${c.nextRetry?fmtDate(c.nextRetry):"—"}.`});
+    log(`Retry #${c.attempts} for ${c.company} declined.`);if(!quiet)toast(`Retry declined for ${c.company}. Next attempt ${c.nextRetry?fmtDate(c.nextRetry):"in grace"}.`,"err")}
+  save();
+}
+function mergeTags(text,c){
+  return text.replaceAll("{{first_name}}",c.customer.split(" ")[0]).replaceAll("{{plan}}",c.plan)
+    .replaceAll("{{amount}}",money(c.amount)).replaceAll("{{decline_reason}}",DECLINES[c.decline].toLowerCase())
+    .replaceAll("{{grace_end}}",fmtDate(c.graceEnd)).replaceAll("{{update_link}}","https://billing.yourproduct.com/update-card")
+    .replaceAll("{{product}}","YourProduct");
+}
+function sendEmail(c,quiet){
+  if(!c||["recovered","churned"].includes(c.stage))return;
+  const step=state.sequence[Math.min(c.emailStep,state.sequence.length-1)];
+  c.emailStep=Math.min(c.emailStep+1,state.sequence.length);
+  if(c.stage==="failed")c.stage="retrying";
+  c.history.unshift({at:isoOf(today()),text:`Dunning email sent (day ${step.day}): “${mergeTags(step.subject,c)}”`});
+  log(`Sent dunning email (day ${step.day}) to ${c.company}.`);save();
+  if(!quiet)toast(`✉️ Email sent to ${c.email} (day ${step.day} step).`);
+}
+
+function openCase(id){
+  const c=state.cases.find(x=>x.id===id);if(!c)return;
+  const step=state.sequence[Math.min(c.emailStep,state.sequence.length-1)];
+  const open=!["recovered","churned"].includes(c.stage);
+  modal(`<h2>${esc(c.company)}</h2>
+   <p class="muted">${esc(c.customer)} · ${esc(c.email)} · ${esc(c.plan)} · owner ${esc(c.owner)}</p>
+   <p><b>${money(c.amount)}</b> failed ${fmtDate(c.failedDate)} — ${esc(DECLINES[c.decline])} ${typePill(c)} ${stagePill(c)}</p>
+   <p>Attempts: <b>${c.attempts}</b> · Next retry: <b>${c.nextRetry?fmtDate(c.nextRetry):"—"}</b> · Grace ends: <b>${fmtDate(c.graceEnd)}</b></p>
+   ${c.type==="hard"&&open?`<div class="errorbox" role="alert" style="padding:14px;text-align:left">Hard decline: retrying the same card will keep failing. The recovery path is a card-update email${state.policy.cardUpdater?" (account updater is on — reissued cards may resolve automatically)":""}.</div>`:""}
+   ${open?`<h3>Next dunning email (day ${step.day})</h3><div class="email-preview"><b>${esc(mergeTags(step.subject,c))}</b>\n\n${esc(mergeTags(step.body,c))}</div>`:""}
+   <h3 style="margin-top:18px">Timeline</h3>
+   <ol class="timeline">${c.history.map(h=>`<li><small>${fmtDate(h.at)}</small>${esc(h.text)}</li>`).join("")}</ol>
+   <div class="modal-actions">
+     ${open?`<button class="btn teal" id="mRetry">Run retry now</button>
+     <button class="btn" id="mEmail">Send email</button>
+     <button class="btn" id="mExtend">Extend grace +7d</button>
+     <button class="btn" id="mRecover">Mark recovered</button>
+     <button class="btn danger" id="mChurn">Mark churned</button>`:""}
+     <button class="btn" id="mClose">Close</button>
+   </div>`,true);
+  $("#mClose").onclick=closeModal;
+  if(open){
+    $("#mRetry").onclick=()=>{runRetry(c);closeModal();render();};
+    $("#mEmail").onclick=()=>{sendEmail(c);closeModal();render();};
+    $("#mExtend").onclick=()=>{c.graceEnd=addDays(c.graceEnd,7);if(c.stage==="failed")c.stage="grace";c.history.unshift({at:isoOf(today()),text:"Grace period extended by 7 days by "+c.owner+"."});log(`Extended grace for ${c.company} to ${fmtDate(c.graceEnd)}.`);save();toast("Grace extended to "+fmtDate(c.graceEnd)+".");closeModal();render()};
+    $("#mRecover").onclick=()=>{c.stage="recovered";c.nextRetry="";c.history.unshift({at:isoOf(today()),text:"Marked recovered manually (paid outside the retry flow)."});log(`Marked ${c.company} recovered manually.`);save();toast("✅ "+c.company+" marked recovered.");closeModal();render()};
+    $("#mChurn").onclick=()=>{c.stage="churned";c.nextRetry="";c.history.unshift({at:isoOf(today()),text:"Marked churned — involuntary churn recorded."});log(`Marked ${c.company} churned.`);save();toast(c.company+" marked churned.");closeModal();render()};
+  }
+}
+
+function caseForm(c){
+  const isNew=!c;c=c||{customer:"",company:"",email:"",plan:"Pro monthly",amount:49,decline:"insufficient_funds",owner:"Billing ops"};
+  modal(`<h2>${isNew?"New recovery case":"Edit case"}</h2>
+  <form id="caseForm" novalidate><div class="form-grid">
+    <label class="field">Customer name<input name="customer" required value="${esc(c.customer)}" autocomplete="name"></label>
+    <label class="field">Company<input name="company" required value="${esc(c.company)}"></label>
+    <label class="field">Billing email<input name="email" type="email" required value="${esc(c.email)}"></label>
+    <label class="field">Plan<input name="plan" required value="${esc(c.plan)}"></label>
+    <label class="field">Amount (USD)<input name="amount" type="number" min="0.01" step="0.01" required value="${c.amount}"></label>
+    <label class="field">Decline reason<select name="decline">${Object.entries(DECLINES).map(([k,v])=>`<option value="${k}" ${c.decline===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label class="field">Owner<select name="owner">${["Billing ops","Founder","Support"].map(o=>`<option ${c.owner===o?"selected":""}>${o}</option>`).join("")}</select></label>
+  </div><p class="field-error" id="formErr" role="alert"></p>
+  <div class="modal-actions"><button type="button" class="btn" id="cancelBtn">Cancel</button><button class="btn primary">${isNew?"Create case":"Save changes"}</button></div></form>`);
+  $("#cancelBtn").onclick=closeModal;
+  $("#caseForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+    const email=String(f.get("email")).trim(),amount=parseFloat(f.get("amount"));
+    if(!String(f.get("customer")).trim()||!String(f.get("company")).trim()){$("#formErr").textContent="Customer and company are required.";return}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$("#formErr").textContent="Enter a valid billing email — dunning emails go there.";return}
+    if(!(amount>0)){$("#formErr").textContent="Amount must be greater than zero.";return}
+    const decline=f.get("decline"),type=["card_expired","expired_card_reissued"].includes(decline)?"hard":"soft";
+    if(isNew){const failed=isoOf(today());
+      const nc={id:nextId("case"),customer:String(f.get("customer")).trim(),company:String(f.get("company")).trim(),email,plan:String(f.get("plan")).trim(),amount,decline,type,failedDate:failed,attempts:1,stage:"failed",graceEnd:addDays(failed,state.policy.graceDays),nextRetry:"",emailStep:0,owner:f.get("owner"),notes:"",history:[{at:failed,text:`Renewal charge of ${money(amount)} declined — ${DECLINES[decline]} (${type} decline).`}]};
+      nc.nextRetry=nextRetryDate(nc);state.cases.unshift(nc);log(`Created recovery case for ${nc.company} (${money(amount)}).`);toast("Case created for "+nc.company+".");
+    }else{Object.assign(c,{customer:String(f.get("customer")).trim(),company:String(f.get("company")).trim(),email,plan:String(f.get("plan")).trim(),amount,decline,type,owner:f.get("owner")});log(`Edited case for ${c.company}.`);toast("Case updated.")}
+    save();closeModal();view="cases";render()};
+}
+
+function drawSequence(){
+  const sample=state.cases.find(c=>!["recovered","churned"].includes(c.stage))||state.cases[0];
+  $("#view").innerHTML=`<section class="card"><h2>Dunning sequence</h2>
+   <p class="muted">Four steps, friendly first, firm last. Merge tags: {{first_name}} {{plan}} {{amount}} {{decline_reason}} {{grace_end}} {{update_link}} {{product}}. Preview uses ${esc(sample.company)}.</p>
+   ${state.sequence.map((s,i)=>`<div class="seq-step"><header><span class="day-badge">Day ${s.day}</span><b>Step ${i+1}</b>
+     <label>Send on day <input type="number" min="0" max="30" value="${s.day}" data-day="${s.id}" style="width:76px" aria-label="Send day for step ${i+1}"></label></header>
+     <label class="field">Subject<input data-subj="${s.id}" value="${esc(s.subject)}"></label>
+     <label class="field">Body<textarea data-body="${s.id}">${esc(s.body)}</textarea></label>
+     <details><summary>Preview for ${esc(sample.company)}</summary><div class="email-preview"><b>${esc(mergeTags(s.subject,sample))}</b>\n\n${esc(mergeTags(s.body,sample))}</div></details>
+   </div>`).join("")}
+   <button class="btn primary" id="saveSeq">Save sequence</button></section>`;
+  $("#saveSeq").onclick=()=>{
+    for(const s of state.sequence){s.day=Math.max(0,parseInt($(`[data-day="${s.id}"]`).value)||0);s.subject=$(`[data-subj="${s.id}"]`).value.trim();s.body=$(`[data-body="${s.id}"]`).value;
+      if(!s.subject||!s.body.trim()){toast("Every step needs a subject and body — an empty dunning email recovers nothing.","err");return}}
+    state.sequence.sort((a,b)=>a.day-b.day);log("Updated dunning email sequence.");save();toast("✅ Sequence saved.");drawSequence()};
+}
+
+function drawPolicy(){
+  const p=state.policy;
+  $("#view").innerHTML=`<div class="grid2">
+   <section class="card"><h2>Retry & grace policy</h2><p class="muted">Applied to every open case. Hard declines are never blind-retried.</p>
+    <label class="field">Retry schedule (days after failure, comma-separated)<input id="pRetry" value="${p.retryDays.join(", ")}"></label>
+    <label class="field">Grace period (days of continued access)<input id="pGrace" type="number" min="0" max="60" value="${p.graceDays}"></label>
+    <label class="field">Max automatic attempts<input id="pMax" type="number" min="1" max="10" value="${p.maxAttempts}"></label>
+    <label class="field">Dunning emails sent from<input id="pFrom" type="email" value="${esc(p.emailFrom)}"></label>
+    <label class="field"><input type="checkbox" id="pUpdater" ${p.cardUpdater?"checked":""} style="width:auto"> Card account updater enabled (auto-fix reissued cards)</label>
+    <label class="field"><input type="checkbox" id="pPause" ${p.pauseAccessAfterGrace?"checked":""} style="width:auto"> Pause access when grace ends unpaid</label>
+    <p class="field-error" id="pErr" role="alert"></p>
+    <button class="btn primary" id="savePolicy">Save & apply to open cases</button></section>
+   <section class="card"><h2>What this policy means</h2>
+    <p>🗓️ A soft decline on <b>${fmtDate(isoOf(today()))}</b> is retried on ${p.retryDays.map(d=>fmtDate(addDays(isoOf(today()),d))).join(", ")}.</p>
+    <p>🔓 Access stays on for <b>${p.graceDays} days</b>${p.pauseAccessAfterGrace?", then pauses until payment succeeds.":", and is never paused automatically."}</p>
+    <p>📈 Industry pattern: smart retries + dunning emails recover roughly <b>40–60%</b> of failed payments; adding a card updater pushes toward 60–80%. No system at all recovers ~15%.</p>
+    <p class="muted">Tip: insufficient-funds declines recover best a few days after typical paydays — avoid retrying every day, which can trigger issuer blocks.</p></section>
+  </div>`;
+  $("#savePolicy").onclick=()=>{
+    const days=$("#pRetry").value.split(",").map(x=>parseInt(x.trim())).filter(x=>Number.isFinite(x)&&x>=0);
+    const grace=parseInt($("#pGrace").value),max=parseInt($("#pMax").value);
+    if(!days.length){$("#pErr").textContent="Enter at least one retry day, e.g. 1, 3, 5, 8.";return}
+    if(!(grace>=0&&grace<=60)){ $("#pErr").textContent="Grace period must be 0–60 days.";return}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($("#pFrom").value.trim())){$("#pErr").textContent="Enter a valid sender email.";return}
+    Object.assign(state.policy,{retryDays:[...new Set(days)].sort((a,b)=>a-b),graceDays:grace,maxAttempts:Math.min(10,Math.max(1,max||4)),emailFrom:$("#pFrom").value.trim(),cardUpdater:$("#pUpdater").checked,pauseAccessAfterGrace:$("#pPause").checked});
+    let n=0;state.cases.forEach(c=>{if(["failed","retrying","grace"].includes(c.stage)){c.graceEnd=addDays(c.failedDate,grace);c.nextRetry=nextRetryDate(c);n++}});
+    log(`Policy updated: retries on days ${state.policy.retryDays.join("/")}, grace ${grace}d. Applied to ${n} open cases.`);
+    save();toast(`✅ Policy saved and applied to ${n} open cases.`);drawPolicy();renderNav()};
+}
+
+function drawActivity(){
+  $("#view").innerHTML=`<section class="card"><h2>Activity log</h2><p class="muted">Every retry, email and outcome — the audit trail finance asks for.</p>
+  ${state.activity.length?`<ol class="timeline">${state.activity.map(a=>`<li><small>${fmtDate(a.at)}</small>${esc(a.text)}</li>`).join("")}</ol>`
+  :`<div class="empty"><div class="big" aria-hidden="true">🗂️</div><h3>Nothing yet</h3><p class="muted">Run a retry or send an email and it will be logged here.</p></div>`}</section>`;
+}
+
+/* Modal helpers */
+let lastFocus=null;
+function modal(html,wide){lastFocus=document.activeElement;
+  $("#modalRoot").innerHTML=`<div class="modal-back"><div class="modal${wide?" wide":""}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const m=$(".modal");const first=m.querySelector("input,select,textarea,button");if(first)first.focus();
+  $(".modal-back").addEventListener("mousedown",e=>{if(e.target.classList.contains("modal-back"))closeModal()});
+  m.addEventListener("keydown",e=>{
+    if(e.key==="Escape")closeModal();
+    if(e.key==="Tab"){const f=$$(".modal button,.modal input,.modal select,.modal textarea,.modal summary").filter(el=>!el.disabled);
+      if(!f.length)return;const firstEl=f[0],lastEl=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===firstEl){e.preventDefault();lastEl.focus()}
+      else if(!e.shiftKey&&document.activeElement===lastEl){e.preventDefault();firstEl.focus()}}});
+}
+function closeModal(){$("#modalRoot").innerHTML="";if(lastFocus)lastFocus.focus()}
+function confirmBox(title,body,onYes){
+  modal(`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="modal-actions"><button class="btn" id="cNo">Cancel</button><button class="btn danger" id="cYes">Yes, delete</button></div>`);
+  $("#cNo").onclick=closeModal;$("#cYes").onclick=()=>{closeModal();onYes()};
+}
+function exportCSV(){
+  const head=["customer","company","email","plan","amount_usd","decline","type","stage","failed_date","attempts","next_retry","grace_ends","owner"];
+  const cell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+  const rows=state.cases.map(c=>[c.customer,c.company,c.email,c.plan,c.amount,DECLINES[c.decline],c.type,c.stage,c.failedDate,c.attempts,c.nextRetry,c.graceEnd,c.owner].map(cell).join(","));
+  const blob=new Blob(["\ufeff"+head.join(",")+"\n"+rows.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="dunningdesk-cases.csv";a.click();URL.revokeObjectURL(a.href);
+  toast("⬇️ Exported "+state.cases.length+" cases to CSV.");
+}
+
+/* Chrome wiring */
+function closeRail(){$("#rail").classList.remove("open");$("#scrim").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")}
+$("#menuBtn").onclick=()=>{const open=$("#rail").classList.toggle("open");$("#scrim").hidden=!open;$("#menuBtn").setAttribute("aria-expanded",String(open))};
+$("#scrim").onclick=closeRail;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeRail();closeModal()}});
+$("#globalSearch").addEventListener("input",e=>{query=e.target.value;page=1;if(view!=="cases")view="cases";render()});
+$("#addBtn").onclick=()=>caseForm();
+$("#exportBtn").onclick=exportCSV;
+function applyTheme(){document.documentElement.dataset.theme=state.theme;const b=$("#themeBtn");b.textContent=state.theme==="dark"?"☀️ Light mode":"🌙 Dark mode";b.setAttribute("aria-pressed",String(state.theme==="dark"))}
+$("#themeBtn").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";save();applyTheme()};
+$("#resetBtn").onclick=()=>confirmBox("Reset demo data?","All cases, policy edits and activity will return to the original demo set.",()=>{const t=state.theme;state=seed();state.theme=t;selected.clear();save();toast("Demo data reset.");render(true)});
+applyTheme();render(true);
+</script>
+</body>
+</html>
