@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FieldLoop — Offline-First Field Service Dispatch Board</title>
+<meta name="description" content="Dispatch jobs, let technicians finish work with no signal, queue every write, and resolve sync conflicts field by field instead of losing them.">
+<style>
+:root{--bg:#eef4f3;--surface:#fff;--surface2:#e2ecea;--text:#12211f;--muted:#52665f;--border:#c9d8d4;--brand:#0b6e5d;--onbrand:#fff;--ok:#067647;--warn:#b54708;--bad:#b42318;--info:#175cd3;--focus:#0b6e5d;--shadow:0 10px 30px rgba(10,40,35,.16)}
+[data-theme=dark]{--bg:#0d1514;--surface:#16201e;--surface2:#1f2c2a;--text:#eef5f3;--muted:#a3b8b2;--border:#2e403c;--brand:#2dd4bf;--onbrand:#06231e;--ok:#32d583;--warn:#fdb022;--bad:#f97066;--info:#84adff;--focus:#2dd4bf;--shadow:0 10px 30px rgba(0,0,0,.5)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px;z-index:99}
+header{background:var(--brand);color:var(--onbrand);padding:14px 24px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.logo{font-size:25px;font-weight:800;letter-spacing:-.5px}.tag{opacity:.85;font-size:13px}
+header .btn{background:transparent;color:var(--onbrand);border-color:currentColor}
+.conn{display:flex;gap:10px;align-items:center;font-weight:700}
+.dot{width:12px;height:12px;border-radius:99px;background:#32d583;display:inline-block}.dot.off{background:#fdb022}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 24px 0;max-width:1560px;margin:0 auto}
+nav.tabs button{background:var(--surface);border:1px solid var(--border);border-bottom:0;border-radius:10px 10px 0 0;padding:10px 16px;cursor:pointer;font-weight:600}
+nav.tabs button[aria-current=page]{background:var(--surface);box-shadow:inset 0 3px var(--brand)}
+main{max-width:1560px;margin:0 auto;padding:18px 24px 60px}
+h1{font-size:27px;margin:4px 0;letter-spacing:-.5px}h2{font-size:19px}h3{margin:0 0 8px}
+.sub{color:var(--muted);max-width:80ch;margin:4px 0 16px}
+.banner{border:2px dashed var(--warn);border-radius:12px;padding:14px 16px;margin:14px 0;background:var(--surface)}
+.banner.on{border-color:var(--ok);border-style:solid}
+.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--muted)}.btn.primary{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
+.btn.danger{color:var(--bad)}.btn.small{padding:4px 10px;font-size:13.5px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin:16px 0}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}.kpi b{font-size:29px;display:block}
+.kpi span{color:var(--muted);font-size:13px}.kpi.warn b{color:var(--warn)}.kpi.bad b{color:var(--bad)}.kpi.ok b{color:var(--ok)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin:14px 0}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:14px;align-items:start}
+.col{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px;min-height:180px}
+.col.dragover{outline:3px dashed var(--brand)}
+.col h3{display:flex;justify-content:space-between}.col .muted{font-size:12.5px}
+.job{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--brand);border-radius:10px;padding:12px;margin:10px 0;cursor:grab}
+.job.urgent{border-left-color:var(--bad)}.job.done{opacity:.72;border-left-color:var(--ok)}.job.blocked{border-left-color:var(--warn)}
+.job b{display:block}.job .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12.5px;font-weight:700;border:1px solid var(--border);white-space:nowrap}
+.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.info{color:var(--info);border-color:var(--info)}
+.muted{color:var(--muted);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+.toolbar label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select,textarea{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+input[type=search]{min-width:230px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:920px}th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+th button{background:none;border:0;font:inherit;color:inherit;cursor:pointer;font-weight:700;padding:0}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin:12px 0;flex-wrap:wrap}
+.empty{padding:42px 20px;text-align:center;color:var(--muted)}
+.skel{height:18px;border-radius:6px;background:linear-gradient(90deg,var(--surface2),var(--border),var(--surface2));margin:10px 0;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.skel{animation:none}}
+.progress{height:14px;background:var(--surface2);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:9px 0}.check input{margin-top:4px;width:18px;height:18px}
+.modal-back{position:fixed;inset:0;background:rgba(8,20,18,.55);display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;z-index:50;overflow:auto}
+.modal{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);width:min(700px,100%);padding:24px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13.5px}
+.form .full{grid-column:1/-1}.err{color:var(--bad);font-weight:600}.hint{color:var(--muted);font-size:13px;font-weight:400}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+#toast{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--text);color:var(--bg);padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);max-width:390px}
+.toast.error{background:var(--bad);color:#fff}
+.timeline{border-left:3px solid var(--border);padding-left:16px}.timeline li{margin:9px 0}
+@media(max-width:720px){main{padding:14px 12px 50px}header{padding:12px 14px}nav.tabs{padding:10px 12px 0}.form{grid-template-columns:1fr}h1{font-size:22px}}
+@media print{header nav,.tabs,.toolbar,.pager,.btn{display:none!important}}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+ <div><div class="logo">FieldLoop</div><div class="tag">Offline-first dispatch — work finishes in the basement, syncs at the surface</div></div>
+ <div class="conn"><span id="connState" role="status"></span>
+  <button class="btn" id="connBtn"></button>
+  <button class="btn" id="themeBtn" aria-label="Toggle light or dark theme">Toggle theme</button></div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Primary"></nav>
+<main id="main" tabindex="-1"><div id="app" aria-live="polite"></div></main>
+<div id="modalRoot"></div><div id="toast" aria-live="assertive"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="fieldloop-v1";
+const TECHS=[{name:"Dana Whitfield",skills:["HVAC","Electrical"],zone:"North",capacity:8},
+ {name:"Marcus Reid",skills:["Plumbing","HVAC"],zone:"Central",capacity:8},
+ {name:"Elena Petrova",skills:["Electrical"],zone:"East",capacity:7},
+ {name:"Sam Okafor",skills:["Plumbing","Electrical"],zone:"South",capacity:8}];
+const STATUSES=["Unassigned","Scheduled","En route","On site","Blocked","Done"];
+function seed(){const now=Date.now();
+ const J=(id,customer,site,zone,skill,tech,start,end,status,priority,parts,check,extra={})=>Object.assign({id,customer,site,zone,skill,tech,start,end,status,priority,
+  parts:parts.map(([name,qty])=>({name,qty})),checklist:check.map(label=>({label,done:status==="Done"})),notes:"",signature:"",sync:"synced",officeNote:"",fieldNote:""},extra);
+ return {theme:"light",online:true,
+  jobs:[
+   J("JOB-231","Harborview Hotel","Plant room B2, 14 Quay St","North","HVAC","Dana Whitfield","08:00","10:00","On site","Urgent",[["Compressor relay",1],["Refrigerant R32 (kg)",2]],["Isolate power & lock out","Leak test joints","Record pressures","Customer walkthrough"],{notes:"No signal in plant room — updates queue on device."}),
+   J("JOB-232","Riverside Clinic","Ward 3 roof plant","Central","HVAC","Marcus Reid","09:00","11:30","En route","High",[["Air filter 600×600",4]],["Replace filters","Check condensate drain","Photo of nameplate"]),
+   J("JOB-233","Northgate School","Main hall consumer unit","East","Electrical","Elena Petrova","08:30","10:30","Scheduled","High",[["RCBO 32A",2]],["Test RCD trip times","Label circuits","Issue minor-works cert"]),
+   J("JOB-234","Alder Bakery","Basement cold store","South","Plumbing","Sam Okafor","10:00","11:00","Scheduled","Normal",[["Copper elbow 15mm",4],["PTFE tape",1]],["Isolate water","Pressure test","Flush & sanitise"]),
+   J("JOB-235","Meridian Offices","Level 9 riser cupboard","Central","Electrical","Elena Petrova","11:00","12:30","Scheduled","Normal",[["LED driver 40W",6]],["Replace drivers","Lux readings","Dispose of failed units"]),
+   J("JOB-236","Harborview Hotel","Kitchen extract, roof","North","HVAC","Dana Whitfield","11:30","13:00","Scheduled","Normal",[["Drive belt A42",1]],["Inspect belt tension","Grease bearings","Run test 15 min"]),
+   J("JOB-237","Fenwick Farm","Borehole pump house","South","Plumbing","Sam Okafor","13:00","15:00","Scheduled","High",[["Pressure switch",1]],["Check cut-in/out pressures","Test dry-run protection"],{notes:"Farm track — expect no coverage for 2 km."}),
+   J("JOB-238","Riverside Clinic","Imaging suite UPS","Central","Electrical","Unassigned","14:00","16:00","Unassigned","Urgent",[["UPS battery 12V 9Ah",4]],["Load test","Battery impedance log","Sign-off with estates"]),
+   J("JOB-239","Northgate School","Boiler room","East","HVAC","Unassigned","13:30","15:30","Unassigned","Normal",[["Thermocouple",1]],["Combustion analysis","Flue check","Gas safety record"]),
+   J("JOB-240","Meridian Offices","Ground-floor washrooms","Central","Plumbing","Marcus Reid","13:00","14:30","Blocked","Normal",[["Flush valve kit",2]],["Replace valves","Check for leaks"],{notes:"Awaiting access permit from building manager."}),
+   J("JOB-241","Alder Bakery","Shopfront lighting","South","Electrical","Sam Okafor","08:00","09:00","Done","Normal",[["LED tube 1200mm",8]],["Replace tubes","Test emergency pack"],{signature:"R. Alder",sync:"queued"}),
+   J("JOB-242","Fenwick Farm","Milking parlour heater","South","HVAC","Marcus Reid","15:30","17:00","Scheduled","Normal",[["Ignition electrode",1]],["Clean burner","Test ignition ×3"],{sync:"conflict",officeNote:"Office moved window to 16:30–18:00 (customer called).",fieldNote:"Tech confirmed 15:30 with farm manager on site."}),
+   J("JOB-243","Harborview Hotel","Spa plant, sub-basement","North","Plumbing","Dana Whitfield","14:00","16:00","Scheduled","High",[["Circulation pump seal",1]],["Drain down","Replace seal","Refill & vent"],{notes:"Skill check: Dana is HVAC/Electrical — plumbing job flagged on purpose."}),
+   J("JOB-244","Riverside Clinic","Ward 1 extract fan","Central","HVAC","Marcus Reid","15:00","16:00","Scheduled","Normal",[],["Inspect fan","Clean grille"],{sync:"queued"})
+  ],
+  parts:[{name:"Compressor relay",stock:6,reorder:3},{name:"Refrigerant R32 (kg)",stock:18,reorder:8},{name:"Air filter 600×600",stock:24,reorder:10},
+   {name:"RCBO 32A",stock:3,reorder:4},{name:"LED driver 40W",stock:11,reorder:6},{name:"UPS battery 12V 9Ah",stock:4,reorder:4},
+   {name:"Flush valve kit",stock:2,reorder:3},{name:"Circulation pump seal",stock:1,reorder:2},{name:"Thermocouple",stock:9,reorder:3},{name:"Pressure switch",stock:5,reorder:2}],
+  outbox:[{id:"OUT-1",at:now-42*60e3,text:"JOB-241 marked Done + signature (R. Alder)",jobId:"JOB-241"},
+          {id:"OUT-2",at:now-18*60e3,text:"JOB-244 checklist started on device",jobId:"JOB-244"}],
+  audit:[{at:now-3600e3,text:"JOB-231 checked in on site (queued, plant room has no signal)"},
+         {at:now-2*3600e3,text:"Sync conflict detected on JOB-242 — office and field both edited the window"}]};}
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
+let view="board",q="",fStatus="all",fTech="all",sortKey="start",sortDir=1,page=1,syncing=false;const PER=8;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("Storage full — export, then reset.","error")}}
+function audit(t){state.audit.unshift({at:Date.now(),text:t});state.audit=state.audit.slice(0,200)}
+function toast(m,type){const d=document.createElement("div");d.className="toast"+(type==="error"?" error":"");d.textContent=m;$("#toast").append(d);setTimeout(()=>d.remove(),4400)}
+function byId(id){return state.jobs.find(j=>j.id===id)}
+function queueWrite(job,text){job.sync=job.sync==="conflict"?"conflict":"queued";
+ state.outbox.push({id:"OUT-"+Date.now().toString(36),at:Date.now(),text,jobId:job.id});
+ if(!state.online)toast("Offline — saved on device and queued to sync.");}
+function mins(t){const[a,b]=t.split(":").map(Number);return a*60+b}
+function hours(j){return Math.max(0,(mins(j.end)-mins(j.start))/60)}
+function techJobs(name){return state.jobs.filter(j=>j.tech===name&&j.status!=="Done")}
+function warnings(j){const w=[];const tech=TECHS.find(t=>t.name===j.tech);
+ if(tech&&!tech.skills.includes(j.skill))w.push("Skill mismatch: "+j.tech.split(" ")[0]+" is not certified for "+j.skill);
+ if(tech&&tech.zone!==j.zone)w.push("Out of home zone ("+tech.zone+" → "+j.zone+")");
+ const clash=state.jobs.find(o=>o.id!==j.id&&o.tech===j.tech&&o.status!=="Done"&&mins(j.start)<mins(o.end)&&mins(o.start)<mins(j.end));
+ if(clash&&j.tech!=="Unassigned")w.push("Window overlaps "+clash.id);
+ return w}
+const VIEWS=[["board","Dispatch board"],["jobs","Jobs"],["sync","Sync & conflicts"],["parts","Van & store parts"],["reports","Reports & audit"]];
+function renderChrome(){document.documentElement.dataset.theme=state.theme;
+ $("#connState").innerHTML=`<span class="dot ${state.online?"":"off"}"></span> ${state.online?"Online":"Offline — writes queue on device"} · ${state.outbox.length} queued`;
+ $("#connBtn").textContent=state.online?"Go offline (simulate dead zone)":"Reconnect";
+ $("#tabs").innerHTML=VIEWS.map(([v,l])=>`<button data-view="${v}" aria-current="${view===v?"page":"false"}">${l}${v==="sync"&&state.jobs.some(j=>j.sync==="conflict")?' <span class="pill bad">1 conflict</span>':""}</button>`).join("");
+ $$("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;page=1;loading()});}
+function loading(){$("#app").innerHTML=`<div aria-busy="true"><div class="skel" style="width:38%"></div><div class="skel"></div><div class="skel"></div></div>`;setTimeout(render,220)}
+function head(t,sub,actions=""){return `<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><h1>${t}</h1><div>${actions}</div></div><p class="sub">${sub}</p>`}
+function syncPill(j){return j.sync==="conflict"?'<span class="pill bad">sync conflict</span>':j.sync==="queued"?'<span class="pill warn">queued</span>':'<span class="pill ok">synced</span>'}
+function jobCard(j){const w=warnings(j),done=j.checklist.filter(c=>c.done).length;
+ return `<article class="job ${j.priority==="Urgent"?"urgent":j.status==="Done"?"done":j.status==="Blocked"?"blocked":""}" draggable="true" data-drag="${j.id}" aria-label="${j.id} ${esc(j.customer)}">
+ <b>${j.id} · ${esc(j.customer)}</b><span class="muted">${esc(j.site)} · ${j.zone} zone</span><br>
+ <span class="pill ${j.priority==="Urgent"?"bad":j.priority==="High"?"warn":""}">${j.priority}</span>
+ <span class="pill info">${j.skill}</span> <span class="pill">${j.status}</span> ${syncPill(j)}
+ <p class="muted" style="margin:8px 0">Window ${j.start}–${j.end} (${hours(j).toFixed(1)}h) · checklist ${done}/${j.checklist.length}${j.parts.length?" · parts: "+j.parts.map(p=>esc(p.name)+" ×"+p.qty).join(", "):""}</p>
+ ${w.map(x=>`<p class="pill warn" style="display:block;margin:4px 0">⚠ ${esc(x)}</p>`).join("")}
+ <div class="row"><button class="btn small" data-open="${j.id}">Open job</button>
+ <label class="muted">Assign <select data-assign="${j.id}" aria-label="Assign ${j.id}">${["Unassigned",...TECHS.map(t=>t.name)].map(n=>`<option ${n===j.tech?"selected":""}>${n}</option>`).join("")}</select></label></div></article>`}
+function boardView(){const cols=[{name:"Unassigned",skills:[],zone:"—",capacity:0},...TECHS];
+ const active=state.jobs.filter(j=>j.status!=="Done"),urgent=active.filter(j=>j.priority==="Urgent");
+ const conflicts=state.jobs.filter(j=>j.sync==="conflict");
+ return head("Today's dispatch board","Drag a job onto a technician (or use the Assign menu — same result, keyboard friendly). Skill, zone and window-overlap warnings appear before you commit, not after the customer calls.",
+ `<button class="btn primary" id="newBtn">New job</button> <button class="btn" id="routeBtn">Optimise route order</button> <button class="btn" id="resetBtn">Reset demo data</button>`)+
+ (state.online?`<div class="banner on"><b>Online.</b> ${state.outbox.length} write(s) waiting in the outbox. <button class="btn small" id="syncBtn" ${state.outbox.length?"":"disabled"}>Sync now</button></div>`
+  :`<div class="banner"><b>Offline mode.</b> Everything still works — checklists, completion, signatures, new jobs. Writes are stored on this device and queued; nothing asks you to wait for signal.</div>`)+
+ `<div class="kpis"><div class="kpi"><b>${active.length}</b><span>Active jobs today</span></div>
+ <div class="kpi bad"><b>${urgent.length}</b><span>Urgent</span></div>
+ <div class="kpi warn"><b>${state.outbox.length}</b><span>Queued writes</span></div>
+ <div class="kpi ${conflicts.length?"bad":"ok"}"><b>${conflicts.length}</b><span>Sync conflicts needing a human</span></div>
+ <div class="kpi"><b>${state.jobs.filter(j=>j.status==="Done").length}</b><span>Completed</span></div></div>
+ <div class="board">${cols.map(c=>{const mine=state.jobs.filter(j=>j.tech===c.name).sort((a,b)=>mins(a.start)-mins(b.start));
+  const load=mine.filter(j=>j.status!=="Done").reduce((s,j)=>s+hours(j),0);
+  return `<section class="col" data-col="${esc(c.name)}" aria-label="${esc(c.name)} column"><h3>${esc(c.name)} <span class="pill">${mine.length}</span></h3>
+  <p class="muted">${c.name==="Unassigned"?"Needs a technician":esc(c.skills.join(" · "))+" · "+c.zone+" zone · "+load.toFixed(1)+"h of "+c.capacity+"h"+(load>c.capacity?' <span class="pill bad">over capacity</span>':"")}</p>
+  ${mine.length?mine.map(jobCard).join(""):'<p class="muted">No jobs.</p>'}</section>`}).join("")}</div>`}
+function filtered(){let rows=state.jobs.filter(j=>{
+ if(fStatus!=="all"&&j.status!==fStatus)return false;if(fTech!=="all"&&j.tech!==fTech)return false;
+ return (j.id+" "+j.customer+" "+j.site+" "+j.skill).toLowerCase().includes(q.toLowerCase())});
+ const val={start:j=>mins(j.start),customer:j=>j.customer,priority:j=>({Urgent:0,High:1,Normal:2}[j.priority]),status:j=>j.status}[sortKey];
+ rows.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==="string"?x.localeCompare(y):x-y)*sortDir});return rows}
+function th(l,k){return `<th aria-sort="${sortKey===k?(sortDir===1?"ascending":"descending"):"none"}"><button data-sort="${k}">${l}${sortKey===k?(sortDir===1?" ↑":" ↓"):""}</button></th>`}
+function jobsView(){const rows=filtered(),slice=rows.slice((page-1)*PER,page*PER),pages=Math.max(1,Math.ceil(rows.length/PER));
+ return head("Jobs","Search, filter, sort and page through every job. Export respects the current filter.",
+ `<button class="btn primary" id="newBtn">New job</button>`)+
+ `<div class="toolbar" role="search"><label>Search<input type="search" id="q" value="${esc(q)}" placeholder="Customer, site, skill…" aria-label="Search jobs"></label>
+ <label>Status<select id="fStatus"><option value="all">All statuses</option>${STATUSES.map(s=>`<option ${fStatus===s?"selected":""}>${s}</option>`).join("")}</select></label>
+ <label>Technician<select id="fTech"><option value="all">All technicians</option>${["Unassigned",...TECHS.map(t=>t.name)].map(n=>`<option ${fTech===n?"selected":""}>${n}</option>`).join("")}</select></label>
+ <button class="btn" id="expCsv">Export CSV</button><button class="btn" id="expJson">Export JSON</button></div>`+
+ (rows.length?`<div class="tablewrap"><table><thead><tr>${th("Window","start")}${th("Job","customer")}<th>Skill / zone</th>${th("Priority","priority")}${th("Status","status")}<th>Technician</th><th>Sync</th><th>Actions</th></tr></thead><tbody>
+ ${slice.map(j=>`<tr><td>${j.start}–${j.end}</td><td><button class="btn small" data-open="${j.id}">${j.id}</button><br>${esc(j.customer)}<br><span class="muted">${esc(j.site)}</span></td>
+ <td>${j.skill}<br><span class="muted">${j.zone}</span></td><td><span class="pill ${j.priority==="Urgent"?"bad":j.priority==="High"?"warn":""}">${j.priority}</span></td>
+ <td>${j.status}</td><td>${esc(j.tech)}</td><td>${syncPill(j)}</td>
+ <td><button class="btn small" data-edit="${j.id}">Edit</button> <button class="btn small danger" data-del="${j.id}">Delete</button></td></tr>`).join("")}
+ </tbody></table></div>`:`<div class="card empty"><h3>No jobs match</h3><p>Clear the search or filters to see the full day.</p><button class="btn" id="clearF">Clear filters</button></div>`)+
+ `<div class="pager"><span class="muted">${rows.length} job(s) · page ${page} of ${pages}</span>
+ <button class="btn small" id="prev" ${page<=1?"disabled":""}>Previous</button><button class="btn small" id="next" ${page>=pages?"disabled":""}>Next</button></div>`}
+function syncView(){const conflicts=state.jobs.filter(j=>j.sync==="conflict");
+ return head("Sync outbox & conflicts","The read-versus-write test: completing work offline is easy to promise and hard to keep. Every write queues here with a timestamp; when office and field edit the same job, neither version silently wins.")+
+ `<div class="card"><h3>Outbox (${state.outbox.length})</h3>
+ ${syncing?'<div class="progress" role="progressbar" aria-label="Syncing"><i id="syncBar" style="width:10%"></i></div><p class="muted">Syncing queued writes…</p>':""}
+ ${state.outbox.length?`<ul class="timeline">${state.outbox.map(o=>`<li>${esc(o.text)}<br><span class="muted">${new Date(o.at).toLocaleTimeString()} · ${o.id}</span></li>`).join("")}</ul>`
+  :'<p class="muted">Outbox empty — everything on this device is on the server.</p>'}
+ <div class="actions" style="justify-content:flex-start"><button class="btn primary" id="syncBtn" ${state.online&&state.outbox.length&&!syncing?"":"disabled"}>Sync now</button>
+ ${state.online?"":'<span class="pill warn">offline — reconnect to sync</span>'}</div></div>
+ <div class="card"><h3>Conflicts (${conflicts.length})</h3>
+ ${conflicts.length?conflicts.map(j=>`<p><b>${j.id} · ${esc(j.customer)}</b> — window ${j.start}–${j.end}</p>
+  <div class="grid2"><div class="card" style="margin:0"><h3>Office version</h3><p>${esc(j.officeNote)}</p>
+   <button class="btn" data-resolve="${j.id}|office">Keep office window</button></div>
+  <div class="card" style="margin:0"><h3>Field version</h3><p>${esc(j.fieldNote)}</p>
+   <button class="btn" data-resolve="${j.id}|field">Keep field window</button></div></div>
+  <p class="hint">Either choice is written to the audit log with who decided. The losing note is kept on the job, not deleted.</p>`).join("")
+  :'<p class="muted">No conflicts. When dispatch and a technician edit the same job, it lands here instead of overwriting.</p>'}</div>`}
+function partsView(){return head("Van & store parts","Stock decrements when a job completes with parts fitted — including offline completions, at sync time, so the count never depends on signal.")+
+ `<div class="tablewrap"><table style="min-width:640px"><thead><tr><th>Part</th><th>Stock</th><th>Reorder at</th><th>State</th><th>Adjust</th></tr></thead><tbody>
+ ${state.parts.map((p,i)=>`<tr><td>${esc(p.name)}</td><td><b>${p.stock}</b></td><td>${p.reorder}</td>
+ <td>${p.stock<=p.reorder?'<span class="pill bad">reorder now</span>':'<span class="pill ok">in stock</span>'}</td>
+ <td><button class="btn small" data-part="${i}|-1" aria-label="Remove one ${esc(p.name)}">−1</button>
+ <button class="btn small" data-part="${i}|1" aria-label="Add one ${esc(p.name)}">+1</button>
+ <button class="btn small" data-part="${i}|10">+10 delivery</button></td></tr>`).join("")}
+ </tbody></table></div>`}
+function reportsView(){const done=state.jobs.filter(j=>j.status==="Done");
+ const byTech=TECHS.map(t=>({name:t.name,n:state.jobs.filter(j=>j.tech===t.name&&j.status!=="Done").length,
+  h:techJobs(t.name).reduce((s,j)=>s+hours(j),0),cap:t.capacity}));
+ return head("Reports & audit","First-time-fix starts with arriving with the right skill and the right part. This view shows load against capacity and every sync decision.")+
+ `<div class="kpis"><div class="kpi ok"><b>${done.length}</b><span>Completed today</span></div>
+ <div class="kpi warn"><b>${state.jobs.filter(j=>j.status==="Blocked").length}</b><span>Blocked</span></div>
+ <div class="kpi"><b>${state.parts.filter(p=>p.stock<=p.reorder).length}</b><span>Parts at reorder point</span></div></div>
+ <div class="grid2"><div class="card"><h3>Load vs capacity</h3>
+ ${byTech.map(t=>`<p style="margin:10px 0 4px">${esc(t.name)} — ${t.n} jobs, ${t.h.toFixed(1)}h / ${t.cap}h</p>
+ <div class="progress"><i style="width:${Math.min(100,t.h/t.cap*100)}%"></i></div>`).join("")}</div>
+ <div class="card"><h3>Audit log</h3><ul class="timeline">${state.audit.slice(0,20).map(a=>`<li>${esc(a.text)}<br><span class="muted">${new Date(a.at).toLocaleString()}</span></li>`).join("")}</ul></div></div>`}
+function csvCell(v){let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Exported "+name)}
+function render(){renderChrome();
+ $("#app").innerHTML={board:boardView,jobs:jobsView,sync:syncView,parts:partsView,reports:reportsView}[view]();
+ const nb=$("#newBtn");if(nb)nb.onclick=()=>jobForm();
+ const rb=$("#resetBtn");if(rb)rb.onclick=()=>{if(confirm("Reset to sample data?")){state=seed();save();toast("Demo data reset.");render()}};
+ const rt=$("#routeBtn");if(rt)rt.onclick=()=>{TECHS.forEach(t=>{const mine=techJobs(t.name).sort((a,b)=>(a.zone===t.zone?0:1)-(b.zone===t.zone?0:1)||mins(a.start)-mins(b.start));
+   mine.forEach((j,i)=>j.route=i+1)});audit("Route order optimised (home zone first, then window)");save();toast("Route order set: home-zone jobs first, then by window. Check overlap warnings.");render()};
+ $$("#syncBtn").forEach(b=>b.onclick=syncNow);
+ $$("[data-open]").forEach(b=>b.onclick=()=>detail(b.dataset.open));
+ $$("[data-edit]").forEach(b=>b.onclick=()=>jobForm(byId(b.dataset.edit)));
+ $$("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete "+b.dataset.del+"?")){state.jobs=state.jobs.filter(j=>j.id!==b.dataset.del);audit(b.dataset.del+" deleted");save();toast(b.dataset.del+" deleted.");render()}});
+ $$("[data-assign]").forEach(s=>s.onchange=()=>assign(s.dataset.assign,s.value));
+ $$("[data-part]").forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.part.split("|");const p=state.parts[+i];
+   p.stock=Math.max(0,p.stock+ +d);audit(`Stock ${p.name} ${+d>0?"+":""}${d} → ${p.stock}`);save();toast(`${p.name}: ${p.stock} in stock.`);render()});
+ $$("[data-resolve]").forEach(b=>b.onclick=()=>{const[id,side]=b.dataset.resolve.split("|");const j=byId(id);
+   if(side==="office"){j.start="16:30";j.end="18:00";j.notes=(j.notes+" Field note kept: "+j.fieldNote).trim()}
+   else j.notes=(j.notes+" Office note kept: "+j.officeNote).trim();
+   j.sync="queued";queueWrite(j,id+" conflict resolved ("+side+" version kept)");audit(id+" conflict resolved — "+side+" version kept");
+   save();toast(id+" conflict resolved ("+side+"). Queued to sync.");render()});
+ const qEl=$("#q");if(qEl)qEl.oninput=e=>{q=e.target.value;page=1;render();const n=$("#q");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+ [["#fStatus",v=>fStatus=v],["#fTech",v=>fTech=v]].forEach(([s,fn])=>{const el=$(s);if(el)el.onchange=e=>{fn(e.target.value);page=1;render()}});
+ $$("[data-sort]").forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}render()});
+ const pv=$("#prev"),nx=$("#next");if(pv)pv.onclick=()=>{page--;render()};if(nx)nx.onclick=()=>{page++;render()};
+ const cf=$("#clearF");if(cf)cf.onclick=()=>{q="";fStatus="all";fTech="all";page=1;render()};
+ const ec=$("#expCsv");if(ec)ec.onclick=()=>{const rows=filtered();
+  download("fieldloop-jobs.csv",[["id","customer","site","zone","skill","tech","start","end","status","priority","sync"].join(","),
+  ...rows.map(j=>[j.id,j.customer,j.site,j.zone,j.skill,j.tech,j.start,j.end,j.status,j.priority,j.sync].map(csvCell).join(","))].join("\r\n"),"text/csv")};
+ const ej=$("#expJson");if(ej)ej.onclick=()=>download("fieldloop-jobs.json",JSON.stringify(filtered(),null,2),"application/json");
+ $$("[data-drag]").forEach(card=>{card.ondragstart=e=>e.dataTransfer.setData("text/plain",card.dataset.drag)});
+ $$("[data-col]").forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add("dragover")};
+  col.ondragleave=()=>col.classList.remove("dragover");
+  col.ondrop=e=>{e.preventDefault();col.classList.remove("dragover");assign(e.dataTransfer.getData("text/plain"),col.dataset.col)}});}
+function assign(id,tech){const j=byId(id);if(!j||j.tech===tech)return;j.tech=tech;
+ if(tech==="Unassigned")j.status="Unassigned";else if(j.status==="Unassigned")j.status="Scheduled";
+ queueWrite(j,id+" assigned to "+tech);audit(id+" assigned to "+tech);save();
+ const w=warnings(j);toast(w.length?("Assigned, with warnings: "+w.join("; ")):id+" assigned to "+tech+".",w.length?"error":"");render()}
+function syncNow(){if(!state.online){toast("Still offline — reconnect first.","error");return}
+ if(!state.outbox.length){toast("Nothing to sync.");return}
+ syncing=true;render();let pct=10;const bar=()=>$("#syncBar");
+ const iv=setInterval(()=>{pct+=30;if(bar())bar().style.width=Math.min(100,pct)+"%"},160);
+ setTimeout(()=>{clearInterval(iv);const n=state.outbox.length;
+  state.outbox.forEach(o=>{const j=byId(o.jobId);if(j&&j.sync==="queued")j.sync="synced"});
+  state.outbox=[];syncing=false;audit("Synced "+n+" queued write(s)");save();
+  toast("Synced "+n+" write(s). Device and server agree.");render()},650)}
+function modal(html){$("#modalRoot").innerHTML=`<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+ const back=$(".modal-back");back.onclick=e=>{if(e.target===back)closeModal()};
+ document.onkeydown=e=>{if(e.key==="Escape")closeModal()};
+ const f=back.querySelector("input,select,textarea,button");if(f)f.focus()}
+function closeModal(){$("#modalRoot").innerHTML="";document.onkeydown=null}
+function detail(id){const j=byId(id);if(!j)return;const w=warnings(j);
+ modal(`<h2>${j.id} · ${esc(j.customer)}</h2>
+ <p><span class="pill info">${j.skill}</span> <span class="pill">${j.status}</span> ${syncPill(j)}
+ <span class="muted">${esc(j.site)} · ${j.zone} zone · ${j.start}–${j.end} · ${esc(j.tech)}</span></p>
+ ${w.map(x=>`<p class="pill warn" style="display:block;margin:6px 0">⚠ ${esc(x)}</p>`).join("")}
+ <p>${esc(j.notes||"No notes.")}</p>
+ <h3>Checklist</h3><div id="checks">${j.checklist.map((c,i)=>`<label class="check"><input type="checkbox" data-check="${i}" ${c.done?"checked":""}><span>${esc(c.label)}</span></label>`).join("")||'<p class="muted">No checklist items.</p>'}</div>
+ <h3>Parts to fit</h3><p>${j.parts.length?j.parts.map(p=>esc(p.name)+" ×"+p.qty).join(", "):"None"}</p>
+ <div class="form"><label>Status<select id="dStatus">${STATUSES.map(s=>`<option ${s===j.status?"selected":""}>${s}</option>`).join("")}</select></label>
+ <label>Customer signature (name)<input id="dSig" value="${esc(j.signature)}" placeholder="Required to complete"></label></div>
+ <p class="err" id="dErr" role="alert"></p>
+ <div class="actions"><button class="btn danger" id="dDelete">Delete</button>
+ <button class="btn" id="dClose">Close</button><button class="btn primary" id="dSave">Save job</button></div>`);
+ $("#dClose").onclick=closeModal;
+ $("#dDelete").onclick=()=>{if(confirm("Delete "+id+"?")){state.jobs=state.jobs.filter(x=>x.id!==id);audit(id+" deleted");save();toast(id+" deleted.");closeModal();render()}};
+ $("#dSave").onclick=()=>{const status=$("#dStatus").value,sig=$("#dSig").value.trim();
+  const checks=$$("[data-check]").map(c=>c.checked);
+  if(status==="Done"&&checks.some(c=>!c)){$("#dErr").textContent="Finish every checklist item before completing — half-saved forms are how work gets re-keyed.";return}
+  if(status==="Done"&&!sig){$("#dErr").textContent="A customer signature name is required to complete the job.";return}
+  const wasDone=j.status==="Done";
+  j.checklist.forEach((c,i)=>c.done=checks[i]);j.status=status;j.signature=sig;
+  if(status==="Done"&&!wasDone){j.parts.forEach(p=>{const inv=state.parts.find(x=>x.name===p.name);if(inv)inv.stock=Math.max(0,inv.stock-p.qty)});
+   audit(id+" completed, parts deducted from stock")}
+  queueWrite(j,id+" updated to "+status+(sig?" · signed "+sig:""));audit(id+" → "+status);
+  save();toast(state.online?id+" saved and queued to sync.":id+" saved offline — will sync on reconnect.");closeModal();render()};}
+function jobForm(j){const isNew=!j;j=j||{id:"JOB-"+(245+state.jobs.length),customer:"",site:"",zone:"Central",skill:"HVAC",tech:"Unassigned",start:"09:00",end:"10:00",status:"Unassigned",priority:"Normal",parts:[],checklist:[{label:"Arrive & assess",done:false},{label:"Customer walkthrough",done:false}],notes:""};
+ modal(`<h2>${isNew?"New job":"Edit "+j.id}</h2><form id="jForm" novalidate><div class="form">
+ <label>Customer *<input name="customer" value="${esc(j.customer)}" required></label>
+ <label>Site *<input name="site" value="${esc(j.site)}" required placeholder="Building, floor, access notes"></label>
+ <label>Zone<select name="zone">${["North","Central","East","South"].map(z=>`<option ${z===j.zone?"selected":""}>${z}</option>`).join("")}</select></label>
+ <label>Skill<select name="skill">${["HVAC","Electrical","Plumbing"].map(z=>`<option ${z===j.skill?"selected":""}>${z}</option>`).join("")}</select></label>
+ <label>Technician<select name="tech">${["Unassigned",...TECHS.map(t=>t.name)].map(n=>`<option ${n===j.tech?"selected":""}>${n}</option>`).join("")}</select></label>
+ <label>Priority<select name="priority">${["Urgent","High","Normal"].map(z=>`<option ${z===j.priority?"selected":""}>${z}</option>`).join("")}</select></label>
+ <label>Window start<input name="start" type="time" value="${j.start}" required></label>
+ <label>Window end<input name="end" type="time" value="${j.end}" required></label>
+ <label class="full">Checklist (one item per line)<textarea name="checklist" rows="4">${esc(j.checklist.map(c=>c.label).join("\n"))}</textarea></label>
+ <label class="full">Notes<textarea name="notes" rows="2">${esc(j.notes||"")}</textarea></label></div>
+ <p class="err" id="jErr" role="alert"></p>
+ <div class="actions"><button type="button" class="btn" id="jCancel">Cancel</button>
+ <button class="btn primary" type="submit">${isNew?"Create job":"Save job"}</button></div></form>`);
+ $("#jCancel").onclick=closeModal;
+ $("#jForm").onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
+  const customer=fd.get("customer").trim(),site=fd.get("site").trim(),start=fd.get("start"),end=fd.get("end");
+  if(!customer||!site){$("#jErr").textContent="Customer and site are required.";return}
+  if(mins(end)<=mins(start)){$("#jErr").textContent="Window end must be after window start.";return}
+  Object.assign(j,{customer,site,start,end,zone:fd.get("zone"),skill:fd.get("skill"),tech:fd.get("tech"),priority:fd.get("priority"),notes:fd.get("notes"),
+   checklist:fd.get("checklist").split("\n").map(s=>s.trim()).filter(Boolean).map(label=>({label,done:false}))});
+  if(j.tech==="Unassigned")j.status="Unassigned";else if(j.status==="Unassigned")j.status="Scheduled";
+  if(isNew){j.parts=[];j.signature="";j.sync="synced";j.officeNote="";j.fieldNote="";state.jobs.unshift(j)}
+  queueWrite(j,j.id+(isNew?" created":" edited"));audit(j.id+(isNew?" created":" edited"));save();
+  const w=warnings(j);toast(w.length?("Saved with warnings: "+w.join("; ")):j.id+" saved.",w.length?"error":"");closeModal();render()};}
+$("#connBtn").onclick=()=>{state.online=!state.online;audit(state.online?"Device reconnected":"Device went offline (simulated)");save();
+ toast(state.online?"Back online — "+state.outbox.length+" write(s) ready to sync.":"Offline. Keep working; writes queue on device.");render()};
+$("#themeBtn").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";save();render()};
+save();render();
+</script></body></html>
