@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImportDesk — CSV Import, Validation &amp; Reconciliation Console</title>
+<meta name="description" content="A working front-end console for importing messy CSV files: column mapping, validation queue, duplicate review, rollback and audit log.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b6e63%27/%3E%3Cpath d=%27M16 22V8m0 0-5 5m5-5 5 5M8 25h16%27 stroke=%27white%27 stroke-width=%272.6%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<style>:root{--bg:#f4f6f8;--surface:#fff;--surface2:#eef2f5;--text:#16212b;--muted:#5b6b78;--line:#d7e0e7;--brand:#0b6e63;--brand2:#084f47;--warn:#9a5b00;--warnbg:#fff3d6;--bad:#b3261e;--badbg:#fdeceb;--ok:#146c2e;--okbg:#e6f4ea;--info:#175cd3;--infobg:#e8f0fe;--radius:12px;--shadow:0 8px 24px rgba(16,42,67,.10)}
+[data-theme=dark]{--bg:#0e151b;--surface:#16212b;--surface2:#1d2c39;--text:#e8eff4;--muted:#9fb0bd;--line:#2a3d4d;--brand:#0f766e;--brand2:#5eead4;--warnbg:#3a2d10;--badbg:#3d1a17;--okbg:#17351f;--infobg:#16283f;--shadow:0 8px 24px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--surface);padding:8px 12px;z-index:99;border-radius:8px}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:264px;flex:0 0 264px;background:var(--surface);border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center}.brand small{display:block;color:var(--muted)}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px}
+#nav{display:flex;flex-direction:column;gap:4px}
+#nav button{text-align:left;background:none;border:0;color:var(--text);padding:10px 12px;border-radius:9px;cursor:pointer;font:inherit;display:flex;justify-content:space-between;gap:8px}
+#nav button:hover{background:var(--surface2)}#nav button[aria-current=page]{background:var(--brand);color:#fff;font-weight:650}
+.badge{background:var(--bad);color:#fff;border-radius:999px;padding:0 8px;font-size:.78rem;font-weight:700}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}.hint{color:var(--muted);font-size:.85rem}
+select,input,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%}
+label{font-weight:600;font-size:.92rem;display:block;margin:12px 0 5px}
+.content{flex:1;min-width:0}
+.topbar{display:flex;align-items:center;gap:16px;padding:18px 26px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+.topbar h1{margin:0;font-size:1.45rem}.muted{color:var(--muted);margin:2px 0 0}
+.top-actions{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap}
+main{padding:24px 26px;max-width:1280px;margin:auto}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:9px;padding:9px 14px;cursor:pointer;font:inherit;font-weight:600}
+.btn:hover{filter:brightness(.97)}.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.small{padding:5px 10px;font-size:.88rem}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:9px;padding:8px 11px;color:var(--text);cursor:pointer}
+.only-mobile{display:none}
+.grid{display:grid;gap:16px}.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.card h2,.card h3{margin-top:0}.kpi b{font-size:2rem;display:block}.kpi span{color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.toolbar .grow{flex:1;min-width:180px}.toolbar label{margin-top:0}
+table{width:100%;border-collapse:collapse;background:var(--surface)}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th button{background:none;border:0;font:inherit;font-weight:700;color:var(--text);cursor:pointer;padding:0}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:700}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.info{background:var(--infobg);color:var(--info)}
+.notice{border-radius:var(--radius);padding:14px 16px;margin:14px 0;border:1px solid var(--line)}
+.notice.warn{background:var(--warnbg)}.notice.bad{background:var(--badbg)}.notice.ok{background:var(--okbg)}.notice.info{background:var(--infobg)}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}.empty b{color:var(--text);font-size:1.1rem;display:block;margin-bottom:6px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.step{padding:7px 13px;border-radius:999px;background:var(--surface2);font-weight:600}.step.on{background:var(--brand);color:#fff}
+.progress{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--brand)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;max-width:min(420px,90vw);z-index:50}
+#toast.show{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);width:min(560px,92vw);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.45)}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.foot{padding:18px 26px;color:var(--muted);font-size:.9rem}
+code{background:var(--surface2);padding:1px 6px;border-radius:6px}
+.skeleton{height:16px;border-radius:6px;background:linear-gradient(90deg,var(--surface2),var(--line),var(--surface2));margin:10px 0;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media(max-width:860px){.sidebar{position:fixed;left:0;z-index:20;transform:translateX(-105%);transition:.25s;box-shadow:var(--shadow)}.sidebar.open{transform:none}.only-mobile{display:block}main{padding:16px}.topbar{padding:14px 16px;flex-wrap:wrap}.top-actions{margin-left:0}}
+@media print{.sidebar,.top-actions,.toolbar,.pager,.row-actions{display:none!important}main{padding:0}.card,.table-wrap{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* v2 additions */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[data-theme=dark]{--warn:#f2c14e;--bad:#ff9d94;--ok:#7fd79a;--info:#8db8ff}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.bar-row{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;margin:9px 0}
+.bar{height:12px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bad);border-radius:99px}
+.bar.alt i{background:var(--brand)}
+.dropzone{border:2px dashed var(--line);border-radius:var(--radius);padding:30px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;background:var(--surface2);cursor:pointer;margin:14px 0}
+.dropzone.over{border-color:var(--brand);background:var(--okbg)}
+.dropzone strong{font-size:1.05rem}
+.inline-form{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin:10px 0}
+.inline-form .grow{flex:1;min-width:200px}.inline-form label{margin-top:0}
+.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;margin:8px 0}
+.dup-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.dup-row .btn{margin-left:auto}
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 8px}
+.report-grid dt{color:var(--muted);font-size:.85rem;font-weight:600}
+.report-grid dd{margin:2px 0 0;font-weight:650}
+input[type=checkbox]{width:auto;accent-color:var(--brand);transform:scale(1.15)}
+textarea{resize:vertical}
+@media(max-width:640px){.bar-row{grid-template-columns:84px 1fr 24px}.steps{gap:6px}.step{padding:6px 10px;font-size:.88rem}
+ .top-actions .btn{padding:8px 10px}main{padding:14px}.card{padding:14px}th,td{padding:8px}}
+
+main:focus{outline:none}
+
+.checklist{margin:0;padding-left:22px}.checklist li{margin:7px 0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Primary">
+  <div class="brand"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M16 22V8m0 0-5 5m5-5 5 5M8 25h16"/></svg></span><div><strong>ImportDesk</strong><small>Data operations console</small></div></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="side-foot">
+    <label for="roleSelect">Acting role</label>
+    <select id="roleSelect"><option value="admin">Admin — full access</option><option value="operator">Operator — import &amp; fix</option><option value="viewer">Viewer — read only</option></select>
+    <p class="hint" id="roleHint"></p>
+  </div>
+</aside>
+<div class="content">
+<header class="topbar">
+  <button class="icon-btn only-mobile" id="menuBtn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">Menu</button>
+  <div><h1 id="pageTitle">Overview</h1><p id="pageSub" class="muted"></p></div>
+  <div class="top-actions">
+    <button class="btn ghost" id="themeBtn" aria-pressed="false">Dark mode</button>
+    <button class="btn ghost" id="printBtn">Print</button>
+    <button class="btn primary" id="newImportBtn">＋ New import</button>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">ImportDesk runs fully in the browser. Data is stored in localStorage on this device only — connect the documented API adapter for production use.</footer>
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><form method="dialog" id="modalForm">
+  <h2 id="modalTitle"></h2><div id="modalBody"></div>
+  <div class="modal-actions"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="modalOk" value="ok">Save</button></div>
+</form></dialog>
+<input type="file" id="fileInput" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden>
+<noscript><p style="padding:20px">ImportDesk needs JavaScript: the import wizard, validation and rollback all run in your browser.</p></noscript>
+<script>/* ImportDesk sample data — realistic, intentionally messy.
+   The mess is the point: duplicates, bad emails, mixed date and
+   currency formats, missing fields. Validation must catch these. */
+window.IMPORTDESK_SEED = {
+  schema: [
+    {key:"name", label:"Full name", required:true},
+    {key:"email", label:"Email", required:true, type:"email"},
+    {key:"company", label:"Company", required:false},
+    {key:"phone", label:"Phone", required:false, type:"phone"},
+    {key:"plan", label:"Plan", required:true, type:"enum", values:["Free","Starter","Growth","Enterprise"]},
+    {key:"amount", label:"Amount (USD)", required:false, type:"money"},
+    {key:"joined", label:"Joined date", required:false, type:"date"},
+    {key:"country", label:"Country", required:false}
+  ],
+  records: [
+    ["Amelia Hart","amelia@northwind.example","Northwind Studio","+1 415 555 0132","Growth","$1,299.00","2026-01-14","United States"],
+    ["Jonas Weber","jonas@weber-legal.example","Weber & Partner","+49 30 555 778","Starter","49","14/01/2026","Germany"],
+    ["Priya Nair","priya.nair@cloudcart.example","CloudCart","+91 98200 44117","Enterprise","2400","2026-02-02","India"],
+    ["Tomás Silva","tomas@silva-design.example","Silva Design","","Free","0","2026-02-19","Portugal"],
+    ["Mei-Lin Chen","meilin@harborlogistics.example","Harbor Logistics","+65 6555 0190","Growth","899.5","2026-03-01","Singapore"],
+    ["Sofia Rossi","sofia.rossi@atelier.example","Atelier Rossi","+39 02 555 014","Starter","79","01.03.2026","Italy"],
+    ["David Okafor","david@okaforlabs.example","Okafor Labs","+234 803 555 011","Growth","1,050","2026-03-22","Nigeria"],
+    ["Hannah Murphy","hannah@murphyhealth.example","Murphy Health","+353 1 555 0176","Enterprise","3200","2026-04-05","Ireland"]
+  ],
+  imports: [
+    {id:"imp-1042", name:"crm-export-march.csv", source:"HubSpot export", rows:24, valid:0, warnings:3, errors:3, status:"needs-review", created:"2026-03-18 09:14", by:"amelia@northwind.example"},
+    {id:"imp-1041", name:"event-signups-q1.csv", source:"Eventbrite", rows:4, valid:4, warnings:0, errors:0, status:"committed", created:"2026-03-11 16:02", by:"jonas@weber-legal.example"},
+    {id:"imp-1040", name:"partner-leads.csv", source:"Partner upload", rows:6, valid:4, warnings:1, errors:1, status:"rolled-back", created:"2026-03-04 11:47", by:"priya.nair@cloudcart.example"},
+    {id:"imp-1039", name:"billing-migration.csv", source:"Legacy billing", rows:4, valid:4, warnings:0, errors:0, status:"committed", created:"2026-02-24 08:30", by:"amelia@northwind.example"}
+  ],
+  issues: [
+    {id:"iss-1", importId:"imp-1042", row:17, field:"email", value:"marcus@brightpath", problem:"Email domain has no dot — likely truncated on export.", severity:"error", status:"open", suggestion:"marcus@brightpath.example"},
+    {id:"iss-2", importId:"imp-1042", row:43, field:"email", value:"lena.k@studio-nord.example", problem:"Duplicate of row 9 (same email, different name spelling).", severity:"warning", status:"open", suggestion:"Merge into row 9, keep newer phone."},
+    {id:"iss-3", importId:"imp-1042", row:58, field:"amount", value:"€1.299,00", problem:"European number format in a USD column.", severity:"warning", status:"open", suggestion:"1299.00", autoFix:true},
+    {id:"iss-4", importId:"imp-1042", row:71, field:"plan", value:"growth-plan", problem:"Value is not one of Free / Starter / Growth / Enterprise.", severity:"error", status:"open", suggestion:"Growth", autoFix:true},
+    {id:"iss-5", importId:"imp-1042", row:96, field:"joined", value:"03/04/2026", problem:"Ambiguous date: 3 April or March 4?", severity:"warning", status:"open", suggestion:"2026-04-03", autoFix:true},
+    {id:"iss-6", importId:"imp-1042", row:112, field:"name", value:"", problem:"Required field is empty.", severity:"error", status:"open", suggestion:"Ask source owner, or skip row on commit."}
+  ],
+  audit: [
+    {at:"2026-03-18 09:14", actor:"amelia@northwind.example", action:"import.created", detail:"crm-export-march.csv — 24 rows staged"},
+    {at:"2026-03-18 09:15", actor:"system", action:"validation.completed", detail:"3 errors, 3 warnings found"},
+    {at:"2026-03-11 16:04", actor:"jonas@weber-legal.example", action:"import.committed", detail:"event-signups-q1.csv — 4 records written"},
+    {at:"2026-03-04 12:20", actor:"priya.nair@cloudcart.example", action:"import.rolled-back", detail:"partner-leads.csv — 4 records removed"},
+    {at:"2026-02-24 08:41", actor:"amelia@northwind.example", action:"import.committed", detail:"billing-migration.csv — 4 records written"}
+  ],
+  /* Three industry samples, each messy in the way that source really is:
+     CRM exports truncate and duplicate, event tools use semicolons and
+     European dates, billing migrations carry currency and plan synonyms. */
+  samples: {
+    crm: {label:"CRM export (HubSpot-style, duplicates + truncated emails)", file:"crm-export-sample.csv", csv:[
+      "Full Name,Email Address,Company,Phone,Plan,Amount,Joined,Country",
+      "Marcus Lee,marcus@brightpath,Brightpath Coaching,+1 212 555 018,Growth,\"$499.00\",2026-03-02,United States",
+      "Lena Krüger,lena.k@studio-nord.example,Studio Nord,+49 40 555 012,Starter,79,02/03/2026,Germany",
+      "Lena Kruger,LENA.K@studio-nord.example,Studio Nord GmbH,+49 40 555 099,Starter,79,2026-03-02,Germany",
+      "Diego Fuentes,diego@fuentes.example,Fuentes Media,,growth-plan,\"€1.299,00\",03/04/2026,Spain",
+      ",noname@quiet.example,Quiet Co,,Free,0,2026-03-09,Canada",
+      "Aisha Bello,aisha@bello.example,Bello Legal,+234 701 555 013,Enterprise,\"3,200\",2026-03-10,Nigeria",
+      "Ken Watanabe,ken@watanabe.example,Watanabe Works,+81 90 5550 014,Growth,899,2026-03-12,Japan",
+      "Bad Row,not-an-email,Nowhere,,Deluxe,abc,yesterday,Atlantis"
+    ].join("\n")},
+    event: {label:"Event signups (semicolon file, European dates)", file:"event-signups-sample.csv", csv:[
+      "Attendee;E-mail;Organisation;Mobile;Ticket;Paid;Registered;Country",
+      "Chloé Martin;chloe@martin.example;Martin Conseil;+33 6 55 50 12 34;Starter;49,00;05/03/2026;France",
+      "Piotr Nowak;piotr@nowak.example;Nowak Sp. z o.o.;+48 601 555 210;free;0;06/03/2026;Poland",
+      "Chloé Martin;chloe@martin.example;Martin Conseil;+33 6 55 50 12 34;Starter;49,00;05/03/2026;France",
+      "Yuki Tanaka;yuki@tanaka.example;;+81 80 5550 221;Growth;129,00;07/03/2026;Japan",
+      "Omar Haddad;omar@haddad;Haddad Trading;;Enterprise;899,00;08/03/2026;Lebanon",
+      "Ingrid Sørensen;ingrid@sorensen.example;Sørensen AS;+47 905 55 118;PRO;199,00;09/03/2026;Norway"
+    ].join("\n")},
+    billing: {label:"Billing migration (plan synonyms + currency mix)", file:"billing-migration-sample.csv", csv:[
+      "Customer,Contact Email,Account,Telephone,Subscription,MRR,Start Date,Region",
+      "Northwind Studio,amelia@northwind.example,Northwind Studio,+1 415 555 0132,growth monthly,\"$1,299.00\",2026-01-14,United States",
+      "Weber & Partner,jonas@weber-legal.example,Weber & Partner,+49 30 555 778,starter-annual,49,14/01/2026,Germany",
+      "CloudCart,priya.nair@cloudcart.example,CloudCart,+91 98200 44117,ENT,2400,2026-02-02,India",
+      "Silva Design,tomas@silva-design.example,Silva Design,,trial,0,2026-02-19,Portugal",
+      "Harbor Logistics,meilin@harborlogistics.example,Harbor Logistics,+65 6555 0190,Growth,899.5,2026-03-01,Singapore",
+      "Atelier Rossi,sofia.rossi@atelier.example,Atelier Rossi,+39 02 555 014,Starter,\"€79,00\",01.03.2026,Italy"
+    ].join("\n")}
+  }
+};
+</script><script>"use strict";
+/* ImportDesk — a working CSV import / validation / reconciliation console.
+   No framework, no build step, no network calls. State persists in
+   localStorage. Replace the localStorage adapter with API calls for production;
+   see docs/INTEGRATION.md. */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="importdesk.v2";
+const seed=window.IMPORTDESK_SEED;
+
+function freshState(){
+  const records=seed.records.map((r,i)=>({id:"rec-"+(i+1),importId:i<4?"imp-1041":"imp-1039",
+    values:Object.fromEntries(seed.schema.map((f,j)=>[f.key,r[j]]))}));
+  const imports=structuredClone(seed.imports).map(imp=>({...imp,
+    recordIds:records.filter(r=>r.importId===imp.id).map(r=>r.id)}));
+  return {
+    role:"admin", theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",
+    records, imports, issues:structuredClone(seed.issues), audit:structuredClone(seed.audit),
+    presets:[{id:"preset-crm",name:"CRM export (HubSpot-style)",mapping:{name:"Full Name",email:"Email Address",company:"Company",phone:"Phone",plan:"Plan",amount:"Amount",joined:"Joined",country:"Country"}}],
+    rules:[], defaults:{dateOrder:"DMY",duplicateStrategy:"keep-first"},
+    seq:1043
+  };
+}
+let state;
+try{ state=JSON.parse(localStorage.getItem(KEY))||freshState(); }catch{ state=freshState(); }
+state.presets??=[]; state.rules??=[]; state.defaults??={dateOrder:"DMY",duplicateStrategy:"keep-first"};
+state.imports.forEach(i=>i.recordIds??=state.records.filter(r=>r.importId===i.id).map(r=>r.id));
+const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
+  catch(e){ toast("Storage is full — export your data, then reset or delete records. Changes may not persist."); return false; } };
+const canWrite=()=>state.role!=="viewer";
+const canAdmin=()=>state.role==="admin";
+function audit(action,detail){ state.audit.unshift({at:new Date().toISOString().slice(0,16).replace("T"," "),actor:state.role,action,detail}); }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),3600); }
+
+/* ---------- CSV parsing (quoted fields, commas, CRLF) ---------- */
+function detectDelimiter(text){
+  const first=text.replace(/^\uFEFF/,"").split(/\r?\n/)[0]||"";
+  const counts={",":0,";":0,"\t":0}; let q=false;
+  for(const c of first){ if(c==='"')q=!q; else if(!q&&c in counts)counts[c]++; }
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function parseCsv(text,delimiter){
+  text=String(text??"").replace(/^\uFEFF/,"");
+  const delim=delimiter||detectDelimiter(text);
+  const rows=[]; let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){ const c=text[i],n=text[i+1];
+    if(quoted){ if(c==='"'&&n==='"'){cell+='"';i++;} else if(c==='"')quoted=false; else cell+=c; }
+    else if(c==='"')quoted=true;
+    else if(c===delim){row.push(cell);cell="";}
+    else if(c==="\n"||c==="\r"){ if(c==="\r"&&n==="\n")i++; row.push(cell);cell=""; if(row.some(v=>v.trim()!==""))rows.push(row); row=[]; }
+    else cell+=c;
+  }
+  row.push(cell); if(row.some(v=>v.trim()!==""))rows.push(row);
+  if(!rows.length) return {headers:[],rows:[]};
+  return {headers:rows[0].map(h=>h.trim()), rows:rows.slice(1), delimiter:delim};
+}
+function toCsv(headers,rows){
+  const q=v=>{ let t=String(v??""); if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+    return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t; };
+  return [headers,...rows].map(r=>r.map(q).join(",")).join("\n");
+}
+function download(name,text,type="text/csv"){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500);
+}
+
+/* ---------- Validation rules ---------- */
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function validateValue(field,value){
+  const v=String(value??"").trim();
+  if(field.required&&!v) return {severity:"error",problem:`${field.label} is required but empty.`};
+  if(!v) return null;
+  if(field.type==="email"&&!EMAIL.test(v)) return {severity:"error",problem:`"${v}" is not a valid email address.`,suggestion:/^[^\s@]+@[^\s@.]+$/.test(v)?v+".example":undefined};
+  if(field.type==="enum"&&!field.values.includes(v)){
+    const syn=enumSynonym(field,v);
+    if(syn) return {severity:"warning",problem:`"${v}" is a known synonym for ${syn}.`,suggestion:syn,autoFix:true};
+    const near=field.values.find(x=>v.toLowerCase().includes(x.toLowerCase()));
+    return {severity:"error",problem:`"${v}" is not one of ${field.values.join(" / ")}.`,suggestion:near||undefined};
+  }
+  if(field.type==="money"){
+    const parsed=parseMoney(v);
+    if(parsed===null) return {severity:"error",problem:`"${v}" cannot be read as an amount.`};
+    if(/[€£]/.test(v)) return {severity:"warning",problem:`"${v}" carries a non-USD currency symbol in a USD column.`,suggestion:parsed.toFixed(2),autoFix:true};
+    if(/,\d{2}$/.test(v)||/\.\d{3},/.test(v)||/^-?\d{1,3}(\.\d{3})+$/.test(v.replace(/[$€£\s]/g,""))) return {severity:"warning",problem:`"${v}" uses European number formatting.`,suggestion:parsed.toFixed(2),autoFix:true};
+  }
+  if(field.type==="date"){
+    const iso=normalizeDate(v,state.defaults.dateOrder);
+    if(!isRealDate(iso)) return {severity:"error",problem:`"${v}" is not a real calendar date.`};
+    const m=v.match(/^(\d{1,2})[./-](\d{1,2})[./-]\d{4}$/);
+    if(m&&+m[1]<=12&&+m[2]<=12) return {severity:"warning",problem:`"${v}" is ambiguous (DD/MM or MM/DD?).`,suggestion:iso,autoFix:true};
+  }
+  if(field.type==="phone"&&/[A-Za-z]/.test(v)) return {severity:"error",problem:`"${v}" contains letters, so it is not a phone number.`};
+  if(field.type==="phone"&&v.replace(/\D/g,"").length<7) return {severity:"warning",problem:`"${v}" looks too short for a phone number.`};
+  return null;
+}
+const ENUM_SYNONYMS={free:"Free",trial:"Free",starter:"Starter","starter-annual":"Starter",growth:"Growth","growth-plan":"Growth","growth monthly":"Growth",pro:"Growth",enterprise:"Enterprise",ent:"Enterprise"};
+function enumSynonym(field,v){ const hit=ENUM_SYNONYMS[v.trim().toLowerCase()]; return hit&&field.values.includes(hit)?hit:null; }
+function parseMoney(v){
+  let t=String(v).trim().replace(/[$€£\s]/g,""); if(!t)return null;
+  if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t=t.replace(/,/g,""); /* US thousands: 3,200 = 3200 */
+  else if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t=t.replace(/\./g,"").replace(",",".");
+  else if(/^-?\d+,\d+$/.test(t)) t=t.replace(",",".");
+  else t=t.replace(/,/g,"");
+  const n=Number(t); return Number.isFinite(n)?n:null;
+}
+function isRealDate(iso){
+  const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m)return false;
+  const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3];
+}
+function normalizeDate(v,order){
+  const m=String(v).trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if(!m) return v;
+  let a=+m[1],b=+m[2]; const y=m[3];
+  let d=order==="MDY"?b:a, mo=order==="MDY"?a:b;
+  if(mo>12&&d<=12){[d,mo]=[mo,d];}
+  if(mo<1||mo>12||d<1||d>31) return v;
+  return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+/* Normalisation applied on commit: the stored record is clean even when
+   the source cell was not. Raw values stay visible in the issue queue. */
+function normalizeValue(field,value){
+  let v=String(value??"").trim().replace(/\s+/g," ");
+  if(field.type==="email") v=v.toLowerCase();
+  if(field.type==="enum") v=enumSynonym(field,v)||field.values.find(x=>x.toLowerCase()===v.toLowerCase())||v;
+  if(field.type==="money"){ const n=parseMoney(v); if(n!==null)v=n.toFixed(2); }
+  if(field.type==="date") v=normalizeDate(v,state.defaults.dateOrder);
+  if(field.type==="phone") v=v.replace(/[().-]/g," ").replace(/\s+/g," ").trim();
+  return v;
+}
+function normalizeRecord(rec){ return Object.fromEntries(seed.schema.map(f=>[f.key,normalizeValue(f,rec[f.key])])); }
+function customRuleIssues(rec,idx){
+  const out=[];
+  (state.rules||[]).forEach(rule=>{
+    const raw=String(rec[rule.field]??""); let hit=false;
+    if(rule.operator==="equals")hit=raw.toLowerCase()===rule.value.toLowerCase();
+    if(rule.operator==="contains")hit=raw.toLowerCase().includes(rule.value.toLowerCase());
+    if(rule.operator==="greater-than")hit=Number(raw.replace(/[^0-9.-]/g,""))>Number(rule.value);
+    if(rule.operator==="empty")hit=!raw.trim();
+    if(rule.operator==="regex"){ try{hit=new RegExp(rule.value,"i").test(raw);}catch{hit=false;} }
+    if(hit)out.push({id:"iss-rule-"+rule.id+"-"+Date.now()+"-"+idx,row:idx+2,field:rule.field,value:raw,status:"open",
+      severity:rule.severity,problem:rule.message||`Custom rule matched (${rule.field} ${rule.operator} ${rule.value}).`});
+  });
+  return out;
+}
+function validateRows(mapped){
+  const issues=[], seen=new Map();
+  const existing=new Map(state.records.map(r=>[String(r.values.email||"").toLowerCase(),r]));
+  mapped.forEach((rec,idx)=>{
+    seed.schema.forEach(f=>{ const r=validateValue(f,rec[f.key]);
+      if(r) issues.push({id:"iss-"+Date.now()+"-"+idx+"-"+f.key+"-"+Math.random().toString(36).slice(2,7),row:idx+2,field:f.key,value:rec[f.key]??"",status:"open",...r}); });
+    issues.push(...customRuleIssues(rec,idx));
+    const email=String(rec.email||"").trim().toLowerCase();
+    if(email){
+      if(seen.has(email)) issues.push({id:"iss-dup-"+Date.now()+"-"+idx+"-"+Math.random().toString(36).slice(2,7),row:idx+2,field:"email",value:rec.email,status:"open",severity:"warning",duplicateOfRow:seen.get(email),
+        problem:`Duplicate email in this file — first seen on row ${seen.get(email)}.`,suggestion:"Handled by the duplicate strategy chosen before commit."});
+      else seen.set(email,idx+2);
+      if(existing.has(email)) issues.push({id:"iss-exists-"+Date.now()+"-"+idx+"-"+Math.random().toString(36).slice(2,7),row:idx+2,field:"email",value:rec.email,status:"open",severity:"warning",existingRecordId:existing.get(email).id,
+        problem:`Email already exists in Records (${existing.get(email).values.name||email}).`,suggestion:"Handled by the duplicate strategy chosen before commit."});
+    }
+  });
+  return issues;
+}
+/* Rows that survive commit under each duplicate strategy. Error rows are
+   always skipped; this only decides duplicate-email rows. */
+function commitPlan(mapped,issues,strategy){
+  const badRows=new Set(issues.filter(i=>i.severity==="error").map(i=>i.row));
+  const existing=new Set(state.records.map(r=>String(r.values.email||"").toLowerCase()));
+  const firstRow=new Map(),lastRow=new Map();
+  mapped.forEach((rec,i)=>{ const e=String(rec.email||"").trim().toLowerCase();
+    if(e){ if(!firstRow.has(e))firstRow.set(e,i+2); lastRow.set(e,i+2); } });
+  const keep=[],skip=[];
+  mapped.forEach((rec,i)=>{ const row=i+2,e=String(rec.email||"").trim().toLowerCase();
+    if(badRows.has(row)){skip.push({row,reason:"validation error"});return;}
+    const dupInFile=e&&firstRow.get(e)!==row, dupExisting=e&&existing.has(e);
+    if(strategy==="keep-first"&&(dupInFile||dupExisting)){skip.push({row,reason:dupExisting?"already in Records":"duplicate in file"});return;}
+    if(strategy==="keep-last"&&e&&lastRow.get(e)!==row){skip.push({row,reason:"superseded by later duplicate"});return;}
+    if(strategy==="skip-duplicates"&&e&&(firstRow.get(e)!==lastRow.get(e)||dupExisting)){skip.push({row,reason:"duplicate email"});return;}
+    keep.push({row,values:normalizeRecord(rec),updatesExisting:strategy==="keep-last"&&dupExisting?e:null});
+  });
+  return {keep,skip};
+}
+
+/* ---------- Navigation ---------- */
+const VIEWS=[
+  ["overview","Overview","Import health at a glance"],
+  ["imports","Imports","Staged, committed and rolled-back files"],
+  ["wizard","New import","Upload → map columns → validate → commit"],
+  ["issues","Validation queue","Fix or dismiss every problem row"],
+  ["records","Records","Committed customer records"],
+  ["audit","Audit log","Who did what, and when"],
+  ["settings","Settings & roles","Permissions, data and reset"]
+];
+let view="overview";
+function renderNav(){
+  const open=state.issues.filter(i=>i.status==="open").length;
+  $("#nav").innerHTML=VIEWS.map(([id,label])=>
+    `<button data-view="${id}" ${id===view?'aria-current="page"':""}>${label}${id==="issues"&&open?`<span class="badge" aria-label="${open} open issues">${open}</span>`:""}</button>`).join("");
+  $$("#nav button").forEach(b=>b.onclick=()=>{view=b.dataset.view;
+    if(view==="wizard"&&wiz.step===4)wiz={step:1,headers:[],rows:[],mapping:{},name:"",issues:[],strategy:wiz.strategy};
+    $("#sidebar").classList.remove("open");render();});
+}
+function setHead(title,sub){ $("#pageTitle").textContent=title; $("#pageSub").textContent=sub; document.title=title+" · ImportDesk"; }
+
+/* ---------- Shared table helper: search / sort / paginate ---------- */
+let tableSeq=0;
+function tableView({mount,columns,rows,searchText,pageSize=8,emptyTitle,emptyBody,actions,caption,selectable}){
+  let q="",sortKey=null,dir=1,page=1; const uid="t"+(++tableSeq);
+  const selected=mount._selected||(mount._selected=new Set());
+  mount.innerHTML=`<div class="toolbar"><div class="grow"><label for="${uid}q">Search</label><input id="${uid}q" type="search" placeholder="Type to filter…"></div>
+    <div><label for="${uid}ps">Rows per page</label><select id="${uid}ps"><option>8</option><option>15</option><option>30</option></select></div></div>
+    <div class="table-wrap" id="${uid}wrap"></div><div class="pager" id="${uid}pager"></div>`;
+  const draw=()=>{
+    let list=rows.filter(r=>!q||searchText(r).toLowerCase().includes(q));
+    if(sortKey) list=[...list].sort((a,b)=>String(a[sortKey]??"").localeCompare(String(b[sortKey]??""),undefined,{numeric:true})*dir);
+    const pages=Math.max(1,Math.ceil(list.length/pageSize)); page=Math.min(page,pages);
+    const slice=list.slice((page-1)*pageSize,page*pageSize);
+    $("#"+uid+"wrap",mount).innerHTML = slice.length? `<table>${caption?`<caption class="sr-only">${esc(caption)}</caption>`:""}<thead><tr>${selectable?`<th scope="col"><span class="sr-only">Select</span></th>`:""}${columns.map(c=>`<th scope="col" ${sortKey===c.key?`aria-sort="${dir>0?"ascending":"descending"}"`:""}><button data-sort="${c.key}" aria-label="Sort by ${esc(c.label)}">${esc(c.label)}${sortKey===c.key?(dir>0?" ↑":" ↓"):""}</button></th>`).join("")}${actions?"<th scope='col'>Actions</th>":""}</tr></thead>
+      <tbody>${slice.map(r=>`<tr>${selectable?`<td><input type="checkbox" data-select="${esc(r.id)}" ${selected.has(r.id)?"checked":""} aria-label="Select ${esc(selectable(r))}"></td>`:""}${columns.map(c=>`<td>${c.render?c.render(r):esc(r[c.key])}</td>`).join("")}${actions?`<td><div class="row-actions">${actions(r)}</div></td>`:""}</tr>`).join("")}</tbody></table>`
+      : `<div class="empty"><b>${esc(emptyTitle)}</b>${esc(emptyBody)}</div>`;
+    $$("[data-sort]",mount).forEach(b=>b.onclick=()=>{ const k=b.dataset.sort; if(sortKey===k)dir*=-1; else{sortKey=k;dir=1;} draw(); });
+    $$("[data-select]",mount).forEach(cb=>cb.onchange=()=>{ cb.checked?selected.add(cb.dataset.select):selected.delete(cb.dataset.select); if(mount._onSelect)mount._onSelect(selected); });
+    $("#"+uid+"pager",mount).innerHTML=`<span class="muted">${list.length} row(s) · page ${page} of ${pages}</span>
+      <button class="btn small" data-pager="prev" ${page<=1?"disabled":""}>← Prev</button><button class="btn small" data-pager="next" ${page>=pages?"disabled":""}>Next →</button>`;
+    const prev=$("[data-pager=prev]",mount),next=$("[data-pager=next]",mount);
+    if(prev)prev.onclick=()=>{page--;draw();}; if(next)next.onclick=()=>{page++;draw();};
+    if(actions&&mount._bind)mount._bind(draw);
+  };
+  $("#"+uid+"q",mount).oninput=e=>{q=e.target.value.trim().toLowerCase();page=1;draw();};
+  $("#"+uid+"ps",mount).onchange=e=>{pageSize=+e.target.value;page=1;draw();};
+  draw(); return draw;
+}
+const statusPill=s=>({committed:"ok","needs-review":"warn","rolled-back":"bad",staged:"info",open:"warn",resolved:"ok",dismissed:"info",error:"bad",warning:"warn"}[s]||"info");
+const pill=s=>`<span class="pill ${statusPill(s)}">${esc(s.replace(/-/g," "))}</span>`;
+
+/* ---------- Views ---------- */
+function vOverview(main){
+  setHead("Overview","Import health at a glance");
+  const open=state.issues.filter(i=>i.status==="open");
+  const errs=open.filter(i=>i.severity==="error").length;
+  main.innerHTML=`
+  ${errs?`<div class="notice warn" role="alert"><strong>${errs} blocking error(s)</strong> are waiting in the validation queue. Error rows are skipped on commit and wait here to be fixed or dismissed.</div>`:`<div class="notice ok">No blocking errors. The queue is clear to commit.</div>`}
+  <section class="grid kpis" aria-label="Key numbers">
+    <div class="card kpi"><span>Committed records</span><b>${state.records.length}</b><span>across ${state.imports.filter(i=>i.status==="committed").length} committed import(s)</span></div>
+    <div class="card kpi"><span>Open issues</span><b>${open.length}</b><span>${errs} errors · ${open.length-errs} warnings</span></div>
+    <div class="card kpi"><span>Imports total</span><b>${state.imports.length}</b><span>${state.imports.filter(i=>i.status==="needs-review").length} awaiting review</span></div>
+    <div class="card kpi"><span>Rollbacks</span><b>${state.imports.filter(i=>i.status==="rolled-back").length}</b><span>rollback removes what an import wrote</span></div>
+  </section>
+  <section class="card" style="margin-top:16px"><h2>Import checklist</h2>
+  <ol class="checklist">
+    <li><strong>Stage</strong> the file — comma, semicolon and tab exports are detected automatically.</li>
+    <li><strong>Map</strong> its columns once and save the mapping as a preset for the next file from that source.</li>
+    <li><strong>Review</strong> every problem row in the validation queue; automatic fixes cover European amounts, ambiguous dates and plan synonyms.</li>
+    <li><strong>Commit</strong> clean rows under a duplicate strategy, then <strong>roll back</strong> from Imports if the file was wrong.</li>
+  </ol>
+  <div class="row-actions"><button class="btn primary" id="goWizard">Start an import</button><button class="btn" id="goIssues">Review validation queue</button><button class="btn" id="dlSample">Download the messy sample CSV</button></div></section>
+  <section class="grid two" style="margin-top:16px">
+    <div class="card"><h2>Open issues by field</h2>${fieldBars(open)}</div>
+    <div class="card"><h2>Import outcomes</h2>${outcomeBars()}</div>
+  </section>
+  <section class="card" style="margin-top:16px"><h2>Recent activity</h2><div id="recent"></div></section>`;
+  $("#goWizard").onclick=()=>{view="wizard";render();};
+  $("#goIssues").onclick=()=>{view="issues";render();};
+  $("#dlSample").onclick=()=>download(seed.samples.crm.file,seed.samples.crm.csv);
+  tableView({mount:$("#recent"),pageSize:5,columns:[
+    {key:"at",label:"When"},{key:"actor",label:"Actor"},{key:"action",label:"Action"},{key:"detail",label:"Detail"}],
+    rows:state.audit,searchText:r=>Object.values(r).join(" "),emptyTitle:"No activity yet",emptyBody:"Imports and fixes will appear here."});
+}
+
+function fieldBars(open){
+  if(!open.length)return `<div class="empty"><b>No open issues</b>Run an import to populate the queue.</div>`;
+  const counts={}; open.forEach(i=>counts[i.field]=(counts[i.field]||0)+1);
+  const max=Math.max(...Object.values(counts));
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([f,n])=>
+    `<div class="bar-row"><span>${esc(f)}</span><div class="bar" role="img" aria-label="${n} open issue(s) on ${esc(f)}"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join("");
+}
+function outcomeBars(){
+  const groups=[["committed","Committed"],["needs-review","Needs review"],["rolled-back","Rolled back"]];
+  const max=Math.max(1,...groups.map(([k])=>state.imports.filter(i=>i.status===k).length));
+  return groups.map(([k,label])=>{ const n=state.imports.filter(i=>i.status===k).length;
+    return `<div class="bar-row"><span>${label}</span><div class="bar alt" role="img" aria-label="${n} ${label.toLowerCase()} import(s)"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`; }).join("")
+    +`<p class="muted">${state.records.length} records currently committed. Rollback removes exactly the records an import wrote.</p>`;
+}
+function vImports(main){
+  setHead("Imports","Staged, committed and rolled-back files");
+  main.innerHTML=`<div class="card"><h2>All imports</h2><p class="muted">Rollback removes exactly the records an import wrote; updated existing records keep their new values. It needs the admin role.</p><div id="tbl"></div></div>`;
+  const mount=$("#tbl");
+  mount._bind=draw=>{ $$("[data-act]",mount).forEach(b=>b.onclick=()=>importAction(b.dataset.act,b.dataset.id,draw)); };
+  tableView({mount,columns:[
+    {key:"name",label:"File",render:r=>`<strong>${esc(r.name)}</strong><br><span class="muted">${esc(r.id)} · ${esc(r.source)}</span>`},
+    {key:"rows",label:"Rows"},{key:"valid",label:"Valid"},{key:"warnings",label:"Warnings"},{key:"errors",label:"Errors"},
+    {key:"status",label:"Status",render:r=>pill(r.status)},{key:"created",label:"Created"},{key:"by",label:"By"}],
+    rows:state.imports,searchText:r=>Object.values(r).join(" "),
+    emptyTitle:"No imports yet",emptyBody:"Start one from New import — a messy sample file is included.",
+    actions:r=>`${r.status!=="rolled-back"?`<button class="btn small" data-act="rollback" data-id="${r.id}" ${canAdmin()?"":"disabled title='Admin role required'"}>Roll back</button>`:""}
+      ${r.status==="needs-review"?`<button class="btn small" data-act="review" data-id="${r.id}">Review issues</button>`:""}
+      <button class="btn small" data-act="report" data-id="${r.id}">Report</button>
+      <button class="btn small" data-act="export" data-id="${r.id}">Export CSV</button>`});
+}
+function importAction(act,id,draw){
+  const imp=state.imports.find(i=>i.id===id); if(!imp)return;
+  if(act==="review"){view="issues";render();return;}
+  if(act==="export"){
+    const rel=state.issues.filter(i=>i.importId===id);
+    download(id+"-report.csv",toCsv(["row","field","value","severity","problem","status"],
+      rel.map(i=>[i.row,i.field,i.value,i.severity,i.problem,i.status])));
+    toast("Report downloaded for "+imp.name); return;
+  }
+  if(act==="report"){ importReport(imp); return; }
+  if(act==="rollback"){
+    if(!canAdmin()){toast("Rollback needs the admin role.");return;}
+    const linked=state.records.filter(r=>(imp.recordIds||[]).includes(r.id));
+    confirmModal("Roll back "+imp.name+"?",
+      `This removes the ${linked.length} record(s) this import wrote that are still in Records, and marks the import rolled back. Issues and audit history are kept.`,()=>{
+      const ids=new Set(imp.recordIds||[]);
+      const before=state.records.length;
+      state.records=state.records.filter(r=>!ids.has(r.id));
+      imp.status="rolled-back"; imp.rolledBackAt=new Date().toISOString().slice(0,16).replace("T"," ");
+      audit("import.rolled-back",`${imp.name} rolled back by ${state.role} — ${before-state.records.length} record(s) removed`);
+      save(); toast(imp.name+" rolled back, "+(before-state.records.length)+" record(s) removed."); render();
+    });
+  }
+}
+
+function importReport(imp){
+  const rel=state.issues.filter(i=>i.importId===imp.id);
+  const byField={}; rel.forEach(i=>byField[i.field]=(byField[i.field]||0)+1);
+  const stillThere=state.records.filter(r=>(imp.recordIds||[]).includes(r.id)).length;
+  openModal("Import report — "+imp.name,`
+    <dl class="report-grid">
+      <div><dt>Status</dt><dd>${pill(imp.status)}</dd></div>
+      <div><dt>Source</dt><dd>${esc(imp.source)}</dd></div>
+      <div><dt>Rows in file</dt><dd>${imp.rows}</dd></div>
+      <div><dt>Records written</dt><dd>${imp.valid}</dd></div>
+      <div><dt>Created still in Records</dt><dd>${stillThere}</dd></div>
+      ${(imp.updatedRecordIds||[]).length?`<div><dt>Existing updated</dt><dd>${imp.updatedRecordIds.length} (kept on rollback)</dd></div>`:""}
+      <div><dt>Errors / warnings</dt><dd>${imp.errors} / ${imp.warnings}</dd></div>
+      <div><dt>Created</dt><dd>${esc(imp.created)} by ${esc(imp.by)}</dd></div>
+      ${imp.duplicateStrategy?`<div><dt>Duplicate strategy</dt><dd>${esc(imp.duplicateStrategy)}</dd></div>`:""}
+      ${imp.skipped?`<div><dt>Rows skipped</dt><dd>${imp.skipped}</dd></div>`:""}
+    </dl>
+    <h3>Issues by field</h3>
+    ${rel.length?fieldBars(rel.filter(i=>i.status==="open"))||"":`<p class="muted">No issues were recorded for this import.</p>`}
+    ${rel.length&&!rel.some(i=>i.status==="open")?`<p class="muted">All ${rel.length} issue(s) are resolved or dismissed.</p>`:""}
+    <div class="row-actions" style="margin-top:14px">
+      <button class="btn small" id="repCsv">Download issue CSV</button>
+      <button class="btn small" id="repJson">Download report JSON</button></div>`,
+    ()=>true);
+  $("#modalOk").textContent="Close";
+  const csvBtn=$("#repCsv"),jsonBtn=$("#repJson");
+  if(csvBtn)csvBtn.onclick=()=>download(imp.id+"-issues.csv",toCsv(["row","field","value","severity","problem","status"],
+    rel.map(i=>[i.row,i.field,i.value,i.severity,i.problem,i.status])));
+  if(jsonBtn)jsonBtn.onclick=()=>download(imp.id+"-report.json",
+    JSON.stringify({import:imp,issuesByField:byField,issues:rel},null,2),"application/json");
+}
+
+/* Wizard: upload/paste/sample → mapping → validation → commit */
+let wiz={step:1,headers:[],rows:[],mapping:{},name:"",issues:[],delimiter:",",strategy:null};
+const SYNONYMS={name:["name","fullname","attendee","customer","contactname"],email:["email","emailaddress","contactemail","mail"],
+  company:["company","organisation","organization","account","business"],phone:["phone","mobile","telephone","tel"],
+  plan:["plan","ticket","subscription","tier","package"],amount:["amount","paid","mrr","price","total"],
+  joined:["joined","registered","startdate","created","date"],country:["country","region","nation"]};
+function autoMap(headers){
+  const norm=h=>h.toLowerCase().replace(/[^a-z]/g,"");
+  const mapping={};
+  seed.schema.forEach(f=>{
+    const hit=headers.find(h=>SYNONYMS[f.key].includes(norm(h)))
+      ||headers.find(h=>SYNONYMS[f.key].some(syn=>norm(h).includes(syn)));
+    if(hit)mapping[f.key]=hit;
+  });
+  return mapping;
+}
+function vWizard(main){
+  setHead("New import","Upload → map columns → validate → commit");
+  wiz.strategy??=state.defaults.duplicateStrategy;
+  const steps=["1 · Source file","2 · Map columns","3 · Validate","4 · Commit"];
+  main.innerHTML=`<div class="steps" aria-label="Progress">${steps.map((s,i)=>`<span class="step ${wiz.step===i+1?"on":""}" ${wiz.step===i+1?'aria-current="step"':""}>${s}</span>`).join("")}</div><div id="wizBody"></div>`;
+  const body=$("#wizBody");
+  if(!canWrite()){ body.innerHTML=`<div class="notice warn">You are acting as <strong>viewer</strong> (read only). Switch role in the sidebar to run an import.</div>`; return; }
+  if(wiz.step===1){
+    const sampleOpts=Object.entries(seed.samples).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("");
+    body.innerHTML=`<section class="card"><h2>Choose a CSV file</h2>
+      <p>Comma, semicolon and tab files are detected automatically, including European exports. Nothing leaves this browser.</p>
+      <div class="dropzone" id="dropzone">
+        <strong>Drop a CSV file here</strong><span>or</span><button class="btn primary" id="pick" type="button">Choose CSV file…</button>
+      </div>
+      <label for="sampleSel">…or load a messy sample</label>
+      <div class="inline-form"><select id="sampleSel">${sampleOpts}</select>
+        <button class="btn" id="sample">Load sample</button>
+        <button class="btn ghost" id="dlTemplate">Download blank template</button></div>
+      <label for="paste">…or paste CSV</label><textarea id="paste" rows="7" placeholder="name,email,plan&#10;Ada Lovelace,ada@example.com,Growth"></textarea>
+      <div class="row-actions" style="margin-top:12px"><button class="btn" id="usePaste">Use pasted CSV</button></div>
+      <div id="wizErr"></div></section>`;
+    const load=(text,name)=>{
+      if(text.length>5_000_000){ $("#wizErr").innerHTML=`<div class="notice bad" role="alert">That file is over 5 MB. Split it, or raise the limit in js/app.js after checking browser memory.</div>`; return; }
+      const parsed=parseCsv(text);
+      if(parsed.headers.length<2||!parsed.rows.length){ $("#wizErr").innerHTML=`<div class="notice bad" role="alert">That file needs a header row and at least one data row. Detected delimiter: <code>${esc(parsed.delimiter==="\t"?"tab":parsed.delimiter)}</code>.</div>`; return; }
+      const preset=state.presets.find(pr=>Object.values(pr.mapping).every(h=>parsed.headers.includes(h)));
+      wiz={step:2,headers:parsed.headers,rows:parsed.rows,name,delimiter:parsed.delimiter,
+        mapping:preset?{...preset.mapping}:autoMap(parsed.headers),issues:[],strategy:wiz.strategy,presetUsed:preset?preset.name:null};
+      render();
+    };
+    const pickFile=()=>{ const fi=$("#fileInput"); fi.onchange=()=>{ const f=fi.files[0]; if(f)f.text().then(t=>load(t,f.name)); fi.value=""; }; fi.click(); };
+    $("#pick").onclick=e=>{e.stopPropagation();pickFile();};
+    const dz=$("#dropzone");
+    dz.onclick=e=>{ if(e.target.id!=="pick")pickFile(); };
+    ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over");}));
+    ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over");}));
+    dz.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f)f.text().then(t=>load(t,f.name)); });
+    $("#sample").onclick=()=>{ const smp=seed.samples[$("#sampleSel").value]; load(smp.csv,smp.file); };
+    $("#dlTemplate").onclick=()=>download("importdesk-template.csv",
+      toCsv(seed.schema.map(f=>f.label),[seed.schema.map(f=>f.type==="enum"?f.values[0]:"")]));
+    $("#usePaste").onclick=()=>load($("#paste").value,"pasted.csv");
+  }
+  if(wiz.step===2){
+    const presetOpts=state.presets.map(pr=>`<option value="${pr.id}">${esc(pr.name)}</option>`).join("");
+    body.innerHTML=`<section class="card"><h2>Map columns — ${esc(wiz.name)}</h2>
+      <p>${wiz.rows.length} data row(s), ${wiz.headers.length} column(s), delimiter <code>${esc(wiz.delimiter==="\t"?"tab":wiz.delimiter)}</code>.
+      ${wiz.presetUsed?`Mapping preset applied: <strong>${esc(wiz.presetUsed)}</strong>.`:"Columns were auto-matched; correct any of them."}
+      Required fields are marked *. Unmapped optional fields import as empty.</p>
+      <div class="inline-form"><div class="grow"><label for="presetSel">Saved mapping preset</label>
+        <select id="presetSel"><option value="">— choose —</option>${presetOpts}</select></div>
+        <button class="btn" id="applyPreset" ${state.presets.length?"":"disabled"}>Apply preset</button>
+        <button class="btn ghost" id="savePreset">Save mapping as preset</button></div>
+      <div class="field-grid">
+      ${seed.schema.map(f=>`<div><label for="map-${f.key}">${esc(f.label)}${f.required?" *":""}</label>
+        <select id="map-${f.key}" data-field="${f.key}"><option value="">— do not import —</option>
+        ${wiz.headers.map(h=>`<option ${wiz.mapping[f.key]===h?"selected":""}>${esc(h)}</option>`).join("")}</select></div>`).join("")}
+      </div>
+      <div class="field-grid">
+        <div><label for="dateOrder">Ambiguous dates are</label>
+          <select id="dateOrder"><option value="DMY" ${state.defaults.dateOrder==="DMY"?"selected":""}>Day / Month / Year (European)</option>
+          <option value="MDY" ${state.defaults.dateOrder==="MDY"?"selected":""}>Month / Day / Year (US)</option></select></div>
+        <div><label for="dupStrategy">Duplicate emails</label>
+          <select id="dupStrategy">
+            <option value="keep-first" ${wiz.strategy==="keep-first"?"selected":""}>Keep first, skip later duplicates</option>
+            <option value="keep-last" ${wiz.strategy==="keep-last"?"selected":""}>Keep last, update existing record</option>
+            <option value="skip-duplicates" ${wiz.strategy==="skip-duplicates"?"selected":""}>Skip every duplicated email</option>
+            <option value="keep-all" ${wiz.strategy==="keep-all"?"selected":""}>Keep all rows (allow duplicates)</option>
+          </select></div>
+      </div>
+      <h3>Preview — first rows after mapping &amp; normalisation</h3><div id="mapPreview"></div>
+      <div id="wizErr"></div>
+      <div class="row-actions" style="margin-top:16px"><button class="btn ghost" id="back">← Back</button>
+      <button class="btn primary" id="validate">Validate ${wiz.rows.length} rows →</button></div></section>`;
+    const readMapping=()=>{ wiz.mapping={}; $$("[data-field]",body).forEach(s=>{ if(s.value)wiz.mapping[s.dataset.field]=s.value; }); };
+    const drawPreview=()=>{ readMapping();
+      const preview=mappedRows().slice(0,4).map(normalizeRecord);
+      $("#mapPreview").innerHTML=`<div class="table-wrap"><table><caption class="sr-only">Mapped preview</caption><thead><tr>${seed.schema.map(f=>`<th scope="col">${esc(f.label)}</th>`).join("")}</tr></thead>
+        <tbody>${preview.map(r=>`<tr>${seed.schema.map(f=>`<td>${esc(r[f.key]||"—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    };
+    $$("[data-field]",body).forEach(s=>s.onchange=drawPreview); drawPreview();
+    $("#applyPreset").onclick=()=>{ const pr=state.presets.find(x=>x.id===$("#presetSel").value); if(!pr)return;
+      wiz.mapping={...pr.mapping}; wiz.presetUsed=pr.name; render(); toast("Preset applied: "+pr.name); };
+    $("#savePreset").onclick=()=>{ readMapping();
+      openModal("Save mapping preset",`<label for="presetName">Preset name</label><input id="presetName" placeholder="e.g. Eventbrite export">`,()=>{
+        const name=$("#presetName").value.trim(); if(!name)return false;
+        state.presets.push({id:"preset-"+Date.now(),name,mapping:{...wiz.mapping}});
+        audit("preset.saved",name); save(); toast("Preset saved."); render(); return true; }); };
+    $("#back").onclick=()=>{wiz.step=1;render();};
+    $("#validate").onclick=()=>{
+      readMapping();
+      state.defaults.dateOrder=$("#dateOrder").value; wiz.strategy=$("#dupStrategy").value; save();
+      const missing=seed.schema.filter(f=>f.required&&!wiz.mapping[f.key]);
+      if(missing.length){ $("#wizErr").innerHTML=`<div class="notice bad" role="alert">Map the required field(s) first: ${missing.map(f=>esc(f.label)).join(", ")}.</div>`; return; }
+      const used=Object.values(wiz.mapping);
+      if(new Set(used).size!==used.length){ $("#wizErr").innerHTML=`<div class="notice bad" role="alert">The same source column is mapped to two fields. Fix the duplicate mapping first.</div>`; return; }
+      body.innerHTML=`<section class="card" aria-busy="true"><h2>Validating…</h2><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></section>`;
+      setTimeout(()=>{ wiz.issues=validateRows(mappedRows()); wiz.step=3; render(); },450);
+    };
+  }
+  if(wiz.step===3){
+    const errs=wiz.issues.filter(i=>i.severity==="error"), warns=wiz.issues.filter(i=>i.severity==="warning");
+    const plan=commitPlan(mappedRows(),wiz.issues,wiz.strategy);
+    body.innerHTML=`<section class="card"><h2>Validation results</h2>
+      <div class="progress" role="progressbar" aria-valuenow="${plan.keep.length}" aria-valuemax="${wiz.rows.length}" aria-label="Rows that will be committed"><i style="width:${wiz.rows.length?plan.keep.length/wiz.rows.length*100:0}%"></i></div>
+      <p><strong>${plan.keep.length}</strong> of ${wiz.rows.length} rows will be committed under “${esc(wiz.strategy)}” ·
+      ${plan.skip.length} skipped · <span class="pill bad">${errs.length} errors</span> <span class="pill warn">${warns.length} warnings</span></p>
+      ${plan.skip.length?`<p class="muted">Skipped: ${plan.skip.slice(0,20).map(s=>`row ${s.row} (${esc(s.reason)})`).join(", ")}${plan.skip.length>20?` and ${plan.skip.length-20} more`:""}.</p>`:""}
+      <div class="inline-form"><div class="grow"><label for="dupStrategy3">Duplicate strategy</label>
+        <select id="dupStrategy3">
+          <option value="keep-first" ${wiz.strategy==="keep-first"?"selected":""}>Keep first, skip later duplicates</option>
+          <option value="keep-last" ${wiz.strategy==="keep-last"?"selected":""}>Keep last, update existing record</option>
+          <option value="skip-duplicates" ${wiz.strategy==="skip-duplicates"?"selected":""}>Skip every duplicated email</option>
+          <option value="keep-all" ${wiz.strategy==="keep-all"?"selected":""}>Keep all rows (allow duplicates)</option>
+        </select></div></div>
+      ${!plan.keep.length?`<div class="notice warn">Nothing would be committed under this strategy. Try “Keep last” to update existing records instead.</div>`:""}
+      ${wiz.issues.length?`<div class="table-wrap"><table><caption class="sr-only">Validation issues</caption><thead><tr><th scope="col">Row</th><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Problem</th><th scope="col">Normalised / suggested</th></tr></thead>
+        <tbody>${wiz.issues.slice(0,100).map(i=>`<tr><td>${i.row}</td><td>${esc(i.field)}</td><td><code>${esc(i.value)||"(empty)"}</code></td><td>${pill(i.severity)} ${esc(i.problem)}</td><td>${esc(i.suggestion||"—")}</td></tr>`).join("")}</tbody></table></div>`
+        :`<div class="notice ok">Every row passed validation. You can commit all ${wiz.rows.length} records.</div>`}
+      ${wiz.issues.length>100?`<p class="muted">Showing the first 100 of ${wiz.issues.length} issues. Download the issue report for the full list.</p>`:""}
+      <div class="row-actions" style="margin-top:16px"><button class="btn ghost" id="back">← Adjust mapping</button>
+      <button class="btn" id="dlIssues" ${wiz.issues.length?"":"disabled"}>Download issue report</button>
+      <button class="btn primary" id="commit" ${plan.keep.length?"":"disabled"}>Commit ${plan.keep.length} row(s) →</button></div></section>`;
+    $("#back").onclick=()=>{wiz.step=2;render();};
+    $("#dupStrategy3").onchange=e=>{wiz.strategy=e.target.value;render();};
+    $("#dlIssues").onclick=()=>download("validation-issues.csv",toCsv(["row","field","value","severity","problem","suggested fix"],
+      wiz.issues.map(i=>[i.row,i.field,i.value,i.severity,i.problem,i.suggestion||""])));
+    $("#commit").onclick=()=>{
+      const id="imp-"+(state.seq++); const writtenIds=[],updatedIds=[]; let updated=0;
+      plan.keep.forEach((item,i)=>{
+        if(item.updatesExisting){
+          const existing=state.records.find(r=>String(r.values.email||"").toLowerCase()===item.updatesExisting);
+          if(existing){ existing.values=item.values; updatedIds.push(existing.id); updated++; return; }
+        }
+        const recId=id+"-r"+i;
+        state.records.push({id:recId,importId:id,values:item.values}); writtenIds.push(recId);
+      });
+      state.imports.unshift({id,name:wiz.name,source:"Manual upload",rows:wiz.rows.length,valid:plan.keep.length,
+        warnings:warns.length,errors:errs.length,status:errs.length?"needs-review":"committed",
+        created:new Date().toISOString().slice(0,16).replace("T"," "),by:state.role,
+        recordIds:writtenIds,updatedRecordIds:updatedIds,duplicateStrategy:wiz.strategy,skipped:plan.skip.length});
+      wiz.issues.forEach(i=>state.issues.unshift({...i,importId:id}));
+      audit("import.committed",`${wiz.name} — ${plan.keep.length} written (${updated} updated existing), ${plan.skip.length} skipped, strategy ${wiz.strategy}`);
+      save(); wiz={step:4,headers:[],rows:[],mapping:{},name:wiz.name,issues:[],strategy:wiz.strategy,
+        committed:plan.keep.length,updated,skipped:plan.skip.length,importId:id}; render();
+      toast(plan.keep.length+" records committed.");
+    };
+  }
+  if(wiz.step===4){
+    body.innerHTML=`<section class="card"><h2>Import committed ✓</h2>
+      <p><strong>${wiz.committed}</strong> row(s) from ${esc(wiz.name)} were written to Records${wiz.updated?` (${wiz.committed-wiz.updated} new, ${wiz.updated} existing updated)`:""}${wiz.skipped?`; ${wiz.skipped} row(s) were skipped and their issues added to the validation queue`:""}.
+      The import can be rolled back from the Imports view, which removes exactly the records it wrote.</p>
+      <div class="row-actions"><button class="btn primary" id="goRecords">View records</button>
+      <button class="btn" id="goReport">View import report</button>
+      <button class="btn" id="again">Import another file</button></div></section>`;
+    $("#goRecords").onclick=()=>{view="records";render();};
+    $("#goReport").onclick=()=>{ const imp=state.imports.find(i=>i.id===wiz.importId); view="imports"; render(); if(imp)importReport(imp); };
+    $("#again").onclick=()=>{wiz={step:1,headers:[],rows:[],mapping:{},name:"",issues:[],strategy:wiz.strategy};render();};
+  }
+}
+
+function mappedRows(){
+  return wiz.rows.map(r=>Object.fromEntries(seed.schema.map(f=>{
+    const idx=wiz.headers.indexOf(wiz.mapping[f.key]); return [f.key,idx>=0?(r[idx]??"").trim():""];
+  })));
+}
+
+function vIssues(main){
+  setHead("Validation queue","Fix or dismiss every problem row");
+  const open=state.issues.filter(i=>i.status==="open");
+  main.innerHTML=`<div class="card"><h2>Open and resolved issues</h2>
+    <p class="muted">Fix edits the value, re-validates it, and writes the correction to the matching record when one exists.
+    Dismiss needs the admin role and a reason, which is written to the audit log.</p>
+    <div class="row-actions" style="margin-bottom:12px">
+      <button class="btn" id="bulkAuto" ${canWrite()&&open.some(i=>i.autoFix)?"":"disabled"}>Apply all automatic fixes (${open.filter(i=>i.autoFix).length})</button>
+      <button class="btn" id="bulkDismiss" ${canAdmin()&&open.some(i=>i.severity==="warning")?"":"disabled"}>Dismiss all open warnings (admin)</button>
+      <button class="btn ghost" id="expIssues">Export queue CSV</button></div>
+    <div id="tbl"></div></div>`;
+  $("#expIssues").onclick=()=>download("validation-queue.csv",toCsv(["row","field","value","severity","problem","suggestion","status"],
+    state.issues.map(i=>[i.row,i.field,i.value,i.severity,i.problem,i.suggestion||"",i.status])));
+  $("#bulkAuto").onclick=()=>{
+    let n=0;
+    state.issues.filter(i=>i.status==="open"&&i.autoFix&&i.suggestion).forEach(i=>{ applyIssueFix(i,i.suggestion); n++; });
+    audit("issue.bulk-fixed",n+" automatic fix(es) applied"); save(); toast(n+" automatic fix(es) applied."); render();
+  };
+  $("#bulkDismiss").onclick=()=>confirmModal("Dismiss all open warnings?",
+    "Every open warning will be dismissed and logged. Errors stay open.",()=>{
+      let n=0; state.issues.filter(i=>i.status==="open"&&i.severity==="warning")
+        .forEach(i=>{i.status="dismissed";i.dismissReason="Bulk dismissal of warnings";n++;});
+      audit("issue.bulk-dismissed",n+" warning(s) dismissed by admin"); save(); toast(n+" warning(s) dismissed."); render(); });
+  const mount=$("#tbl");
+  mount._bind=()=>{ $$("[data-act]",mount).forEach(b=>b.onclick=()=>{
+    const issue=state.issues.find(i=>i.id===b.dataset.id); if(!issue)return;
+    if(b.dataset.act==="fix")issueFixModal(issue);
+    if(b.dataset.act==="dismiss"){
+      openModal("Dismiss issue",`<p>Row ${issue.row}, ${esc(issue.field)}: ${esc(issue.problem)}</p>
+        <label for="dismissReason">Reason (required, written to audit log)</label>
+        <input id="dismissReason" placeholder="e.g. Confirmed with source owner">`,()=>{
+          const reason=$("#dismissReason").value.trim(); if(!reason)return false;
+          issue.status="dismissed"; issue.dismissReason=reason;
+          audit("issue.dismissed",`Row ${issue.row} ${issue.field}: ${reason}`);
+          save(); toast("Issue dismissed."); render(); return true; });
+    }
+  }); };
+  tableView({mount,caption:"Validation issues",columns:[
+    {key:"row",label:"Row"},{key:"field",label:"Field"},{key:"value",label:"Value",render:r=>`<code>${esc(r.value)||"(empty)"}</code>`},
+    {key:"severity",label:"Severity",render:r=>pill(r.severity)},
+    {key:"problem",label:"Problem"},{key:"suggestion",label:"Suggested fix",render:r=>esc(r.suggestion||"—")},
+    {key:"status",label:"Status",render:r=>pill(r.status)+(r.dismissReason?`<br><span class="muted">${esc(r.dismissReason)}</span>`:"")}],
+    rows:state.issues,searchText:r=>Object.values(r).join(" "),
+    emptyTitle:"Queue is empty",emptyBody:"Run an import and any problem rows will land here.",
+    actions:r=>r.status==="open"?`<button class="btn small" data-act="fix" data-id="${r.id}" ${canWrite()?"":"disabled"}>Fix…</button>
+      <button class="btn small" data-act="dismiss" data-id="${r.id}" ${canAdmin()?"":"disabled title='Admin role required'"}>Dismiss</button>`:""});
+}
+function applyIssueFix(issue,newValue){
+  const field=seed.schema.find(f=>f.key===issue.field);
+  const clean=field?normalizeValue(field,newValue):newValue;
+  /* Write through to a matching committed record when there is one. */
+  const match=(issue.existingRecordId?state.records.find(r=>r.id===issue.existingRecordId):null)
+    ||state.records.find(r=>issue.importId&&r.importId===issue.importId&&field
+      &&normalizeValue(field,r.values[issue.field])===normalizeValue(field,issue.value));
+  if(match)match.values[issue.field]=clean;
+  issue.status="resolved"; issue.correctedValue=clean;
+  audit("issue.fixed",`Row ${issue.row} ${issue.field}: "${issue.value}" → "${clean}"${match?" (record updated)":""}`);
+  return clean;
+}
+function issueFixModal(issue){
+  const field=seed.schema.find(f=>f.key===issue.field)||{label:issue.field};
+  const initial=(issue.autoFix&&issue.suggestion)?issue.suggestion:(issue.suggestion&&/^[^\s]+$/.test(issue.suggestion)?issue.suggestion:issue.value);
+  openModal(`Fix row ${issue.row} — ${field.label}`,`
+    <p>${esc(issue.problem)}</p>
+    <label for="fixValue">Corrected value</label>
+    ${field.type==="enum"?`<select id="fixValue">${field.values.map(v=>`<option ${initial===v?"selected":""}>${v}</option>`).join("")}</select>`
+      :`<input id="fixValue" value="${esc(initial||"")}">`}
+    <div id="mErr"></div>`,()=>{
+      const value=$("#fixValue").value.trim();
+      const problem=validateValue(field,value);
+      if(problem&&problem.severity==="error"){
+        $("#mErr").innerHTML=`<div class="notice bad" role="alert">${esc(problem.problem)}</div>`; return false; }
+      applyIssueFix(issue,value); save(); toast("Issue fixed."); render(); return true; });
+}
+
+function vRecords(main){
+  setHead("Records","Committed customer records");
+  const dupGroups=duplicateGroups();
+  main.innerHTML=`<div class="card"><h2>Records (${state.records.length})</h2>
+    <div class="row-actions" style="margin-bottom:12px">
+      <button class="btn" id="expCsv">Export CSV</button><button class="btn" id="expJson">Export JSON</button>
+      <button class="btn" id="expSel" disabled>Export selected (0)</button>
+      <button class="btn danger" id="delSel" disabled>Delete selected (0)</button>
+      <button class="btn primary" id="addRec" ${canWrite()?"":"disabled"}>＋ Add record</button></div>
+    <div id="tbl"></div></div>
+    <section class="card" style="margin-top:16px"><h2>Duplicate finder</h2>
+    ${dupGroups.length?`<p>${dupGroups.length} email address(es) appear more than once. Merge keeps the most complete record and fills its empty fields from the others.</p>
+      ${dupGroups.map(g=>`<div class="dup-row"><code>${esc(g.email)}</code><span>${g.records.length} records: ${g.records.map(r=>esc(r.values.name||r.id)).join(" · ")}</span>
+        <button class="btn small" data-merge="${esc(g.email)}" ${canAdmin()?"":"disabled title='Admin role required'"}>Merge (admin)</button></div>`).join("")}`
+      :`<div class="notice ok">No duplicate emails in Records.</div>`}
+    </section>`;
+  $$("[data-merge]",main).forEach(b=>b.onclick=()=>mergeDuplicates(b.dataset.merge));
+  $("#expCsv").onclick=()=>download("records.csv",toCsv(seed.schema.map(f=>f.label),state.records.map(r=>seed.schema.map(f=>r.values[f.key]||""))));
+  $("#expJson").onclick=()=>download("records.json",JSON.stringify(state.records.map(r=>r.values),null,2),"application/json");
+  $("#addRec").onclick=()=>recordModal(null);
+  const mount=$("#tbl");
+  mount._bind=()=>{ $$("[data-act]",mount).forEach(b=>b.onclick=()=>{
+    const rec=state.records.find(r=>r.id===b.dataset.id);
+    if(b.dataset.act==="edit")recordModal(rec);
+    if(b.dataset.act==="del")confirmModal("Delete this record?",esc(rec.values.name||rec.id)+" will be removed. This is logged.",()=>{
+      state.records=state.records.filter(r=>r.id!==rec.id); audit("record.deleted",rec.values.email||rec.id); save(); toast("Record deleted."); render(); });
+  }); };
+  mount._selected=new Set();
+  mount._onSelect=selected=>{
+    const exp=$("#expSel"),del=$("#delSel");
+    exp.disabled=!selected.size; exp.textContent=`Export selected (${selected.size})`;
+    del.disabled=!selected.size||!canAdmin(); del.textContent=`Delete selected (${selected.size})`;
+    exp.onclick=()=>{ const rows=state.records.filter(r=>selected.has(r.id));
+      download("records-selected.csv",toCsv(seed.schema.map(f=>f.label),rows.map(r=>seed.schema.map(f=>r.values[f.key]||"")))); };
+    del.onclick=()=>confirmModal("Delete selected records?",selected.size+" record(s) will be removed. This is logged.",()=>{
+      state.records=state.records.filter(r=>!selected.has(r.id));
+      audit("record.bulk-deleted",selected.size+" record(s) deleted"); save(); toast("Selected records deleted."); render(); });
+  };
+  tableView({mount,caption:"Committed records",selectable:r=>r.values.name||r.id,
+    columns:seed.schema.map(f=>({key:f.key,label:f.label,render:r=>esc(r.values[f.key]||"—")})),
+    rows:state.records.map(r=>({...r,...r.values})),searchText:r=>Object.values(r.values).join(" "),
+    emptyTitle:"No records yet",emptyBody:"Commit an import or add a record manually.",
+    actions:r=>`<button class="btn small" data-act="edit" data-id="${r.id}" ${canWrite()?"":"disabled"}>Edit</button>
+      <button class="btn small" data-act="del" data-id="${r.id}" ${canAdmin()?"":"disabled title='Admin role required'"}>Delete</button>`});
+}
+function duplicateGroups(){
+  const byEmail=new Map();
+  state.records.forEach(r=>{ const e=String(r.values.email||"").trim().toLowerCase(); if(!e)return;
+    if(!byEmail.has(e))byEmail.set(e,[]); byEmail.get(e).push(r); });
+  return [...byEmail.entries()].filter(([,rs])=>rs.length>1).map(([email,records])=>({email,records}));
+}
+function mergeDuplicates(email){
+  if(!canAdmin()){toast("Merging needs the admin role.");return;}
+  const group=state.records.filter(r=>String(r.values.email||"").toLowerCase()===email);
+  if(group.length<2)return;
+  const completeness=r=>seed.schema.filter(f=>String(r.values[f.key]||"").trim()).length;
+  const keeper=[...group].sort((a,b)=>completeness(b)-completeness(a))[0];
+  group.filter(r=>r!==keeper).forEach(r=>seed.schema.forEach(f=>{
+    if(!String(keeper.values[f.key]||"").trim()&&String(r.values[f.key]||"").trim())keeper.values[f.key]=r.values[f.key]; }));
+  const removeIds=new Set(group.filter(r=>r!==keeper).map(r=>r.id));
+  state.records=state.records.filter(r=>!removeIds.has(r.id));
+  audit("record.merged",`${email}: ${group.length} records merged into ${keeper.id}`);
+  save(); toast("Merged "+group.length+" records for "+email); render();
+}
+function recordModal(rec){
+  openModal(rec?"Edit record":"Add record",
+    seed.schema.map(f=>`<label for="f-${f.key}">${esc(f.label)}${f.required?" *":""}</label>
+      ${f.type==="enum"?`<select id="f-${f.key}">${f.values.map(v=>`<option ${rec&&rec.values[f.key]===v?"selected":""}>${v}</option>`).join("")}</select>`
+      :`<input id="f-${f.key}" value="${esc(rec?rec.values[f.key]||"":"")}">`}`).join("")+`<div id="mErr"></div>`,
+    ()=>{
+      const values=Object.fromEntries(seed.schema.map(f=>[f.key,$("#f-"+f.key).value.trim()]));
+      const problems=seed.schema.map(f=>validateValue(f,values[f.key])).filter(p=>p&&p.severity==="error");
+      if(problems.length){ $("#mErr").innerHTML=`<div class="notice bad" role="alert">${problems.map(p=>esc(p.problem)).join("<br>")}</div>`; return false; }
+      if(rec){ rec.values=values; audit("record.updated",values.email); toast("Record updated."); }
+      else{ state.records.push({id:"rec-"+Date.now(),values}); audit("record.created",values.email); toast("Record added."); }
+      save(); render(); return true;
+    });
+}
+
+function vAudit(main){
+  setHead("Audit log","Who did what, and when");
+  main.innerHTML=`<div class="card"><h2>Audit trail</h2><p class="muted">Append-only in this demo. In production, write these events server-side; see docs/INTEGRATION.md.</p><div id="tbl"></div></div>`;
+  tableView({mount:$("#tbl"),columns:[{key:"at",label:"When"},{key:"actor",label:"Actor"},{key:"action",label:"Action"},{key:"detail",label:"Detail"}],
+    rows:state.audit,searchText:r=>Object.values(r).join(" "),emptyTitle:"No events",emptyBody:"Actions you take will be logged here."});
+}
+
+function vSettings(main){
+  setHead("Settings & roles","Permissions, data and reset");
+  main.innerHTML=`<section class="card"><h2>Role permissions</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Admin</th><th scope="col">Operator</th><th scope="col">Viewer</th></tr></thead><tbody>
+    ${[["Run imports & apply fixes","✓","✓","—"],["Dismiss issues","✓","—","—"],["Roll back an import","✓","—","—"],["Delete records","✓","—","—"],["Manage rules & presets","✓","✓","—"],["Export data","✓","✓","✓"]].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="muted">Switch the acting role in the sidebar to see controls enable and disable. This is a front-end demonstration — enforce permissions on your server.</p></section>
+  <section class="card" style="margin-top:16px"><h2>Custom validation rules</h2>
+    <p class="muted">Rules run on every import, on top of the built-in checks. Example: flag amounts over 10000, or reject a country you do not sell to.</p>
+    ${state.rules.length?`<div class="table-wrap"><table><caption class="sr-only">Custom rules</caption><thead><tr><th scope="col">Field</th><th scope="col">Condition</th><th scope="col">Severity</th><th scope="col">Message</th><th scope="col">Actions</th></tr></thead>
+      <tbody>${state.rules.map(r=>`<tr><td>${esc(r.field)}</td><td>${esc(r.operator)} ${esc(r.value)}</td><td>${pill(r.severity)}</td><td>${esc(r.message||"—")}</td>
+      <td><button class="btn small" data-del-rule="${r.id}" ${canAdmin()?"":"disabled"}>Delete</button></td></tr>`).join("")}</tbody></table></div>`
+      :`<div class="empty"><b>No custom rules</b>Built-in validation still runs on every import.</div>`}
+    <div class="field-grid">
+      <div><label for="ruleField">Field</label><select id="ruleField">${seed.schema.map(f=>`<option value="${f.key}">${esc(f.label)}</option>`).join("")}</select></div>
+      <div><label for="ruleOp">Condition</label><select id="ruleOp">
+        <option value="greater-than">greater than</option><option value="equals">equals</option>
+        <option value="contains">contains</option><option value="empty">is empty</option><option value="regex">matches regex</option></select></div>
+      <div><label for="ruleValue">Value</label><input id="ruleValue" placeholder="10000"></div>
+      <div><label for="ruleSeverity">Severity</label><select id="ruleSeverity"><option value="warning">Warning</option><option value="error">Error (blocks row)</option></select></div>
+    </div>
+    <label for="ruleMessage">Message shown in the queue</label><input id="ruleMessage" placeholder="Amount needs finance approval">
+    <div class="row-actions" style="margin-top:12px"><button class="btn primary" id="addRule" ${canWrite()?"":"disabled"}>Add rule</button></div>
+    <div id="ruleErr"></div></section>
+  <section class="card" style="margin-top:16px"><h2>Mapping presets &amp; defaults</h2>
+    ${state.presets.length?state.presets.map(pr=>`<div class="dup-row"><strong>${esc(pr.name)}</strong>
+      <span class="muted">${Object.keys(pr.mapping).length} field(s) mapped</span>
+      <button class="btn small" data-del-preset="${pr.id}" ${canWrite()?"":"disabled"}>Delete</button></div>`).join("")
+      :`<p class="muted">No presets yet. Save one from the mapping step of an import.</p>`}
+    <div class="field-grid">
+      <div><label for="defDate">Ambiguous dates are</label><select id="defDate" ${canWrite()?"":"disabled"}>
+        <option value="DMY" ${state.defaults.dateOrder==="DMY"?"selected":""}>Day / Month / Year</option>
+        <option value="MDY" ${state.defaults.dateOrder==="MDY"?"selected":""}>Month / Day / Year</option></select></div>
+      <div><label for="defDup">Default duplicate strategy</label><select id="defDup" ${canWrite()?"":"disabled"}>
+        ${["keep-first","keep-last","skip-duplicates","keep-all"].map(v=>`<option value="${v}" ${state.defaults.duplicateStrategy===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    </div></section>
+  <section class="card" style="margin-top:16px"><h2>Your data</h2>
+    <p>Everything is stored in this browser's localStorage under <code>${KEY}</code>. Export before clearing.</p>
+    <div class="row-actions"><button class="btn" id="expAll">Export full state (JSON)</button>
+    <button class="btn danger" id="reset" ${canAdmin()?"":"disabled title='Admin role required'"}>Reset to sample data</button></div></section>`;
+  $$("[data-del-rule]",main).forEach(b=>b.onclick=()=>{
+    state.rules=state.rules.filter(r=>r.id!==b.dataset.delRule); audit("rule.deleted",b.dataset.delRule); save(); render(); });
+  $$("[data-del-preset]",main).forEach(b=>b.onclick=()=>{
+    state.presets=state.presets.filter(pr=>pr.id!==b.dataset.delPreset); save(); render(); });
+  $("#addRule").onclick=()=>{
+    const rule={id:"rule-"+Date.now(),field:$("#ruleField").value,operator:$("#ruleOp").value,
+      value:$("#ruleValue").value.trim(),severity:$("#ruleSeverity").value,message:$("#ruleMessage").value.trim()};
+    if(rule.operator!=="empty"&&!rule.value){ $("#ruleErr").innerHTML=`<div class="notice bad" role="alert">Give the rule a value to compare against.</div>`; return; }
+    if(rule.operator==="regex"){ try{new RegExp(rule.value);}catch{ $("#ruleErr").innerHTML=`<div class="notice bad" role="alert">That regex does not compile.</div>`; return; } }
+    state.rules.push(rule); audit("rule.created",`${rule.field} ${rule.operator} ${rule.value}`); save(); toast("Rule added."); render();
+  };
+  $("#defDate").onchange=e=>{state.defaults.dateOrder=e.target.value;save();toast("Date order saved.");};
+  $("#defDup").onchange=e=>{state.defaults.duplicateStrategy=e.target.value;save();toast("Duplicate strategy saved.");};
+  $("#expAll").onclick=()=>download("importdesk-state.json",JSON.stringify(state,null,2),"application/json");
+  $("#reset").onclick=()=>confirmModal("Reset everything?","Records, imports, issues and the audit log return to the sample data.",()=>{
+    state=freshState(); save(); toast("Reset to sample data."); render(); });
+}
+
+/* ---------- Modal helpers ---------- */
+let modalCb=null;
+function openModal(title,bodyHtml,onOk){
+  $("#modalOk").textContent="Save";
+  $("#modalTitle").textContent=title; $("#modalBody").innerHTML=bodyHtml; modalCb=onOk;
+  const d=$("#modal"); if(!d.open)d.showModal();
+}
+function confirmModal(title,body,onOk){ openModal(title,`<p>${body}</p>`,()=>{onOk();return true;}); }
+$("#modalForm").addEventListener("submit",e=>{
+  if(e.submitter&&e.submitter.value==="ok"&&modalCb){ if(modalCb()===false)e.preventDefault(); }
+});
+
+/* ---------- Shell wiring ---------- */
+function applyTheme(){ document.documentElement.dataset.theme=state.theme;
+  const b=$("#themeBtn"); b.textContent=state.theme==="dark"?"Light mode":"Dark mode"; b.setAttribute("aria-pressed",state.theme==="dark"); }
+$("#themeBtn").onclick=()=>{ state.theme=state.theme==="dark"?"light":"dark"; save(); applyTheme(); };
+$("#printBtn").onclick=()=>print();
+$("#newImportBtn").onclick=()=>{ view="wizard"; wiz={step:1,headers:[],rows:[],mapping:{},name:"",issues:[]}; render(); };
+$("#menuBtn").onclick=e=>{ const s=$("#sidebar"); s.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded",s.classList.contains("open")); };
+const roleHints={admin:"Full access, including rollback and dismissals.",operator:"Can import and fix; cannot dismiss or roll back.",viewer:"Read only. Write controls are disabled."};
+function applyRole(){ $("#roleSelect").value=state.role; $("#roleHint").textContent=roleHints[state.role]; }
+$("#roleSelect").onchange=e=>{ state.role=e.target.value; save(); applyRole(); render(); toast("Acting role: "+state.role); };
+
+let lastView=null;
+function render(){
+  renderNav(); applyRole();
+  const main=$("#main");
+  ({overview:vOverview,imports:vImports,wizard:vWizard,issues:vIssues,records:vRecords,audit:vAudit,settings:vSettings}[view])(main);
+  if(view!==lastView){ main.focus({preventScroll:true}); lastView=view; }
+}
+applyTheme(); render();
+</script>
+</body></html>
