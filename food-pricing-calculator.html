@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Catering &amp; Home Bakery Pricing Calculator — BizSheet Templates</title>
+<meta name="description" content="Price a catering job per guest or a home bakery batch per item with food, labour, packaging, fees, tax, deposit and a real target margin. Free, no signup.">
+<link rel="canonical" href="https://dac296.github.io/bizsheet-website/food-pricing-calculator.html">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="Free catering &amp; home bakery pricing calculator">
+<meta property="og:description" content="Margin is not markup. Put food, staff, rentals, travel and your own hours into one quote, then see the price per guest or per item.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://dac296.github.io/bizsheet-website/food-pricing-calculator.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"BizSheet Food Pricing Calculator","url":"https://dac296.github.io/bizsheet-website/food-pricing-calculator.html","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free catering per-guest and home bakery per-item pricing calculator using target margin, labour, packaging, fees, tax and deposit."}</script>
+<style>
+:root{color-scheme:light dark;--ink:#17211b;--muted:#5b6b60;--line:#d8e2da;--card:#fff;--bg:#f4f7f4;--accent:#17603c;--accent2:#e7f2ea}
+@media(prefers-color-scheme:dark){:root{--ink:#eef4ef;--muted:#a9bab0;--line:#334239;--card:#17211b;--bg:#101713;--accent:#7fd6a4;--accent2:#1d2d23}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+main{max-width:980px;margin:0 auto;padding:28px 18px 56px}nav{max-width:980px;margin:0 auto;padding:16px 18px 0}nav a{color:var(--accent);font-weight:700;text-decoration:none}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;margin:.4em 0 .3em}h2{margin-top:1.6em}.lead{font-size:1.12rem;color:var(--muted);max-width:44em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 14px}.tabs button{font:inherit;font-weight:700;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}.card h2{margin-top:0}
+label{display:block;font-weight:650;margin:14px 0 5px}input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.out{background:var(--accent2);border-radius:12px;padding:16px;margin-top:18px}
+.big{font-size:2rem;font-weight:800;line-height:1.15}.muted{color:var(--muted)}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
+.btn{display:inline-block;background:var(--accent);color:#fff!important;padding:11px 16px;border-radius:10px;text-decoration:none;font-weight:750;margin:6px 8px 6px 0}
+.btn.secondary{background:var(--card);color:var(--accent)!important;border:1px solid var(--accent)}button.copy{font:inherit;font-weight:700;padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+.warn{color:#b3261e;font-weight:700;min-height:1.4em}footer{color:var(--muted);margin-top:36px}
+</style></head><body>
+<nav><a href="index.html">BizSheet Templates</a></nav>
+<main>
+<h1>Free catering &amp; home bakery pricing calculator</h1>
+<p class="lead">Price the whole job, not just the food. Add staff, rentals, travel, packaging and your own hours, choose a target <strong>margin</strong>, and see the quote, the price per guest or per item, the deposit and the balance. No signup, nothing is sent anywhere.</p>
+
+<div class="tabs" role="tablist" aria-label="Calculator type">
+<button id="tab-catering" role="tab" aria-selected="true" aria-controls="panel-catering">Catering quote</button>
+<button id="tab-bakery" role="tab" aria-selected="false" aria-controls="panel-bakery">Home bakery batch</button>
+</div>
+
+<section id="panel-catering" role="tabpanel" aria-labelledby="tab-catering">
+<div class="grid">
+<div class="card"><h2>Your catering costs</h2>
+<div class="row"><div><label for="c-guests">Guests</label><input id="c-guests" type="number" min="1" step="1" value="50"></div>
+<div><label for="c-food">Food cost per guest</label><input id="c-food" type="number" min="0" step="0.01" value="9"></div></div>
+<div class="row"><div><label for="c-hours">Staff hours (total)</label><input id="c-hours" type="number" min="0" step="0.25" value="12"></div>
+<div><label for="c-rate">Staff cost per hour</label><input id="c-rate" type="number" min="0" step="0.01" value="18"></div></div>
+<div class="row"><div><label for="c-rentals">Rentals &amp; equipment</label><input id="c-rentals" type="number" min="0" step="0.01" value="120"></div>
+<div><label for="c-travel">Travel &amp; delivery</label><input id="c-travel" type="number" min="0" step="0.01" value="45"></div></div>
+<label for="c-other">Other costs</label><input id="c-other" type="number" min="0" step="0.01" value="30">
+<div class="row"><div><label for="c-margin">Target margin %</label><input id="c-margin" type="number" min="0" max="95" step="0.5" value="30"></div>
+<div><label for="c-tax">Tax %</label><input id="c-tax" type="number" min="0" step="0.1" value="8"></div></div>
+<label for="c-deposit">Deposit %</label><input id="c-deposit" type="number" min="0" max="100" step="1" value="40">
+<p class="warn" id="c-warn" role="alert"></p></div>
+<div class="card"><h2>Your quote</h2>
+<div class="out"><div class="muted">Total quote (incl. tax)</div><div class="big" id="c-total">—</div><div id="c-per">—</div></div>
+<table><tr><td>Total cost</td><td id="c-cost">—</td></tr><tr><td>Price before tax</td><td id="c-price">—</td></tr><tr><td>Profit before tax</td><td id="c-profit">—</td></tr><tr><td>Deposit due</td><td id="c-dep">—</td></tr><tr><td>Balance due</td><td id="c-bal">—</td></tr></table>
+<p><button class="copy" id="c-copy" type="button">Copy quote summary</button> <span class="muted" id="c-copied" aria-live="polite"></span></p>
+<p class="muted">Worked example above: 50 guests, food $9 a head, 12 staff hours at $18, $195 of rentals, travel and other costs. Cost is $861. At a 30% margin the price before tax is $861 ÷ 0.70 = $1,230, not $861 × 1.30.</p>
+</div></div></section>
+
+<section id="panel-bakery" role="tabpanel" aria-labelledby="tab-bakery" hidden>
+<div class="grid">
+<div class="card"><h2>Your bakery batch costs</h2>
+<div class="row"><div><label for="b-items">Items in the batch</label><input id="b-items" type="number" min="1" step="1" value="24"></div>
+<div><label for="b-ingredients">Ingredients for the batch</label><input id="b-ingredients" type="number" min="0" step="0.01" value="38"></div></div>
+<div class="row"><div><label for="b-packaging">Packaging for the batch</label><input id="b-packaging" type="number" min="0" step="0.01" value="9"></div>
+<div><label for="b-overhead">Overhead for the batch</label><input id="b-overhead" type="number" min="0" step="0.01" value="8"></div></div>
+<div class="row"><div><label for="b-hours">Your hours</label><input id="b-hours" type="number" min="0" step="0.25" value="3"></div>
+<div><label for="b-rate">Your hourly rate</label><input id="b-rate" type="number" min="0" step="0.01" value="15"></div></div>
+<div class="row"><div><label for="b-margin">Target margin %</label><input id="b-margin" type="number" min="0" max="95" step="0.5" value="35"></div>
+<div><label for="b-fee">Card / platform fee %</label><input id="b-fee" type="number" min="0" max="50" step="0.1" value="3"></div></div>
+<label for="b-tax">Tax %</label><input id="b-tax" type="number" min="0" step="0.1" value="0">
+<p class="warn" id="b-warn" role="alert"></p></div>
+<div class="card"><h2>Your batch price</h2>
+<div class="out"><div class="muted">Price per item (incl. tax)</div><div class="big" id="b-per">—</div><div id="b-total">—</div></div>
+<table><tr><td>Total batch cost</td><td id="b-cost">—</td></tr><tr><td>Batch price before tax</td><td id="b-price">—</td></tr><tr><td>Profit after fee, before tax</td><td id="b-profit">—</td></tr><tr><td>Cost per item</td><td id="b-cpi">—</td></tr></table>
+<p><button class="copy" id="b-copy" type="button">Copy price summary</button> <span class="muted" id="b-copied" aria-live="polite"></span></p>
+<p class="muted">Worked example above: 24 items cost $100 once ingredients, packaging, overhead and 3 hours of your time are counted. At a 35% margin with a 3% fee, the batch price is $100 ÷ (1 − 0.35 − 0.03) = $161.29, about $6.72 an item.</p>
+</div></div></section>
+
+<h2>Margin is not markup</h2>
+<p>On $100 of cost, a 30% <em>markup</em> gives a $130 price and only a 23.1% margin. A 30% <em>margin</em> needs $100 ÷ (1 − 0.30) = $142.86. That $12.86 gap is where small food businesses quietly lose money, so this calculator prices from margin: <strong>price = cost ÷ (1 − margin)</strong>.</p>
+
+<h2>Keep the numbers in a spreadsheet</h2>
+<p>Download the free Food Pricing Mini workbook (catering and bakery calculators, a 24-item checklist and a 2-page guide, Excel and Google Sheets, no email needed), or use the full versions with menu and recipe costing, quote and order sheets, deposits and what-if scenarios.</p>
+<p><a class="btn" href="bizsheet-food-pricing-mini-free.zip" download>Download the free workbook</a>
+<a class="btn" href="https://www.patreon.com/BizSheetTemplates/posts/food-business-179235213?utm_source=bizsheet-website&amp;utm_medium=calculator&amp;utm_campaign=food-bundle" rel="noopener">Food Business Pricing Bundle — $14 (catering + bakery + food truck, $20 separately)</a>
+<a class="btn secondary" href="https://www.patreon.com/BizSheetTemplates/posts/catering-quote-179105152?utm_source=bizsheet-website&amp;utm_medium=calculator&amp;utm_campaign=food-pricing" rel="noopener">Catering Quote &amp; Profit Calculator — $7</a>
+<a class="btn secondary" href="https://www.patreon.com/BizSheetTemplates/posts/home-bakery-cost-179105242?utm_source=bizsheet-website&amp;utm_medium=calculator&amp;utm_campaign=food-pricing" rel="noopener">Home Bakery Cost &amp; Pricing Planner — $6</a></p>
+
+<section><h2>Frequently asked pricing questions</h2>
+<h3>How do I price catering per guest?</h3><p>Add food per guest, all staff hours, rentals, travel and other job costs. Divide total cost by (1 - target margin), then add tax. Example: $861 cost at 30% margin = $1,230 before tax for 50 guests, $24.60 per guest before tax.</p>
+<h3>What margin should a home baker charge?</h3><p>There is no universal margin. Start by counting ingredients, packaging, fees and every hour of your own labour, then test 25-40% margin and compare the per-item price with local sellers. If your hours are priced at zero, the margin is fiction.</p>
+<h3>Margin vs markup: what is the difference?</h3><p>Markup is added on cost; margin is profit as a share of selling price. A 30% markup on $861 gives $1,119.30 and only 23.1% margin. A true 30% margin gives $1,230.</p>
+<p><a href="index.html">Browse 113 BizSheet templates, plugins, ebooks and kits</a> or download the free Food Pricing Mini from the homepage.</p></section>
+<footer>BizSheet Templates, built by Van Dac Duong in Hanoi, Vietnam. <a href="index.html">Browse all templates, plugins and ebooks</a>.</footer>
+</main>
+<script>
+"use strict";
+// calc:start
+function calcCatering(v){
+  var cost=v.guests*v.food+v.hours*v.rate+v.rentals+v.travel+v.other;
+  var denom=1-v.margin/100;
+  if(!(v.guests>0)||denom<=0.05)return null;
+  var price=cost/denom, tax=price*v.tax/100, total=price+tax;
+  var deposit=total*v.deposit/100;
+  return {cost:cost,price:price,tax:tax,total:total,perGuest:total/v.guests,profit:price-cost,deposit:deposit,balance:total-deposit};
+}
+function calcBakery(v){
+  var cost=v.ingredients+v.packaging+v.overhead+v.hours*v.rate;
+  var denom=1-v.margin/100-v.fee/100;
+  if(!(v.items>0)||denom<=0.05)return null;
+  var price=cost/denom, tax=price*v.tax/100, total=price+tax;
+  return {cost:cost,price:price,tax:tax,total:total,perItem:total/v.items,costPerItem:cost/v.items,profit:price-price*v.fee/100-cost};
+}
+// calc:end
+var fmt=function(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});};
+var num=function(id){var n=parseFloat(document.getElementById(id).value);return isFinite(n)&&n>0?n:0;};
+var set=function(id,t){document.getElementById(id).textContent=t;};
+var cateringSummary="",bakerySummary="";
+function updateCatering(){
+  var v={guests:num("c-guests"),food:num("c-food"),hours:num("c-hours"),rate:num("c-rate"),rentals:num("c-rentals"),travel:num("c-travel"),other:num("c-other"),margin:num("c-margin"),tax:num("c-tax"),deposit:Math.min(100,num("c-deposit"))};
+  var r=calcCatering(v);
+  set("c-warn",r?"":"Enter at least 1 guest and a margin under 95%.");
+  if(!r)return;
+  set("c-total",fmt(r.total));set("c-per",fmt(r.perGuest)+" per guest · "+v.guests+" guests");
+  set("c-cost",fmt(r.cost));set("c-price",fmt(r.price));set("c-profit",fmt(r.profit));
+  set("c-dep",fmt(r.deposit));set("c-bal",fmt(r.balance));
+  cateringSummary="Catering quote: "+fmt(r.total)+" total ("+fmt(r.perGuest)+" per guest, "+v.guests+" guests). Deposit "+fmt(r.deposit)+", balance "+fmt(r.balance)+".";
+}
+function updateBakery(){
+  var v={items:num("b-items"),ingredients:num("b-ingredients"),packaging:num("b-packaging"),overhead:num("b-overhead"),hours:num("b-hours"),rate:num("b-rate"),margin:num("b-margin"),fee:num("b-fee"),tax:num("b-tax")};
+  var r=calcBakery(v);
+  set("b-warn",r?"":"Enter at least 1 item, and keep margin + fee under 95%.");
+  if(!r)return;
+  set("b-per",fmt(r.perItem));set("b-total",fmt(r.total)+" for the batch of "+v.items);
+  set("b-cost",fmt(r.cost));set("b-price",fmt(r.price));set("b-profit",fmt(r.profit));set("b-cpi",fmt(r.costPerItem));
+  bakerySummary="Bakery batch price: "+fmt(r.total)+" for "+v.items+" items ("+fmt(r.perItem)+" per item).";
+}
+document.querySelectorAll("#panel-catering input").forEach(function(el){el.addEventListener("input",updateCatering);});
+document.querySelectorAll("#panel-bakery input").forEach(function(el){el.addEventListener("input",updateBakery);});
+function show(which){
+  var c=which==="catering";
+  document.getElementById("panel-catering").hidden=!c;
+  document.getElementById("panel-bakery").hidden=c;
+  document.getElementById("tab-catering").setAttribute("aria-selected",c);
+  document.getElementById("tab-bakery").setAttribute("aria-selected",!c);
+}
+document.getElementById("tab-catering").addEventListener("click",function(){show("catering");});
+document.getElementById("tab-bakery").addEventListener("click",function(){show("bakery");});
+function copyText(text,id){
+  var done=function(){set(id,"Copied.");};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){set(id,text);});}
+  else set(id,text);
+}
+document.getElementById("c-copy").addEventListener("click",function(){copyText(cateringSummary,"c-copied");});
+document.getElementById("b-copy").addEventListener("click",function(){copyText(bakerySummary,"b-copied");});
+updateCatering();updateBakery();
+</script></body></html>
